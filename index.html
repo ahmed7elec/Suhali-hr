@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>مؤسسة عبدالمحسن علي السهلي - حائل</title>
+<meta name="theme-color" content="#12263f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="السهلي">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{--ink:#12263f;--ink2:#1d3a5c;--gold:#b8893a;--bg:#eef1f5;--card:#fff;--line:#dde3ea;--tx:#1b2430;--mut:#6b7788;--ok:#1f7a5c;--bad:#b4443c;--warn:#c27a14}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1522;--card:#142235;--line:#25374d;--tx:#e8edf3;--mut:#93a1b3}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 -apple-system,"Geeza Pro","SF Arabic",Tahoma,Arial,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+header{background:var(--ink);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 18px 14px;border-bottom:3px solid var(--gold)}
+header b{display:block;font-size:19px;letter-spacing:.2px}header small{opacity:.75;font-size:13px}
+header .me{float:left;font-size:13px;opacity:.9;cursor:pointer;margin-top:4px}
+main{padding:14px 14px calc(96px + env(safe-area-inset-bottom));max-width:820px;margin:auto}
+nav{position:fixed;bottom:0;inset-inline:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;padding:11px 2px 9px;font-size:13px;color:var(--mut)}
+nav button.on{color:var(--ink2);font-weight:700;box-shadow:inset 0 3px 0 var(--gold)}
+@media(prefers-color-scheme:dark){nav button.on{color:#fff}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:13px;margin-bottom:10px}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{padding:12px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+.stat b{display:block;font-size:26px;color:var(--ink2)}.stat span{font-size:13px;color:var(--mut)}
+@media(prefers-color-scheme:dark){.stat b{color:#fff}}
+h3{margin:18px 2px 8px;font-size:15px;color:var(--mut);font-weight:600}
+.badge{display:inline-block;font-size:12px;padding:2px 9px;border-radius:20px;background:#eef;color:var(--ink2);white-space:nowrap}
+.b-leave{background:#fdf0d8;color:#8a5200}.b-ok{background:#dcf2e9;color:var(--ok)}.b-bad{background:#fbe3e0;color:var(--bad)}.b-wait{background:#e8ecf3;color:#40536b}
+.mut{color:var(--mut);font-size:13px}
+.btn{border:0;border-radius:8px;padding:10px 16px;background:var(--ink2);color:#fff;font-weight:600}
+.btn.g{background:var(--ok)}.btn.r{background:var(--bad)}.btn.l{background:transparent;color:var(--ink2);border:1px solid var(--line)}
+@media(prefers-color-scheme:dark){.btn.l{color:#fff}}
+.btn.s{padding:7px 12px;font-size:14px}
+input,select,textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:var(--card);margin:3px 0 10px}
+label{font-size:13px;color:var(--mut)}
+.fab{position:fixed;left:16px;bottom:calc(76px + env(safe-area-inset-bottom));width:54px;height:54px;border-radius:50%;border:0;background:var(--gold);color:#fff;font-size:30px;box-shadow:0 3px 10px #0004}
+.sheet{position:fixed;inset:0;background:#0007;display:flex;align-items:flex-end;z-index:20}
+.sheet>div{background:var(--bg);width:100%;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));max-width:820px;margin:auto}
+.login{max-width:380px;margin:9vh auto;padding:0 18px}
+.toast{position:fixed;top:calc(env(safe-area-inset-top) + 10px);inset-inline:14px;background:var(--ink);color:#fff;padding:11px 14px;border-radius:10px;z-index:50;text-align:center}
+.chips{display:flex;gap:6px;overflow:auto;margin-bottom:10px}.chips button{white-space:nowrap}
+.sal{font-size:17px;font-weight:700;color:var(--ink2)}@media(prefers-color-scheme:dark){.sal{color:#fff}}
+#off{display:none;background:var(--warn);color:#fff;text-align:center;font-size:13px;padding:3px}
+</style>
+</head>
+<body>
+<div id="off">لا يوجد اتصال — تعمل على نسخة محفوظة وستُرسل التعديلات عند عودة الإنترنت</div>
+<div id="app"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const fd=d=>d?d.split('-').reverse().join('/'):'—',nf=n=>Number(n||0).toLocaleString('en-US');
+const dd=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5)+1;
+const TYPES=['سنوية','مرضية','اضطرارية','بدون راتب'],ST={pending:['بانتظار القرار','b-wait'],approved:['مقبولة','b-ok'],rejected:['مرفوضة','b-bad']};
+const SEED=[["أحمد عبدالرحمن سعد الهريش","1103703615","1999-05-04"],["خالد ماجد عياش الرشيدي","1103032825","1998-12-20"],["يوسف سالم رشيد السلوه","1067264380",""],["عبدالسلام مونس سند الشمري","1103057038",""],["مناع نشمي مناع الرشيدي","1108380278","2000-06-20"],["علي صالح الجميعه","1109963395",""],["سعود عليان اللقماني","1019241197",""],["عبدالله عبدالعزيز الدايود","1108477603",""],["عبدالكريم مرزوق حمود الرشيدي","1100836541","1997-09-25"],["إبراهيم مفرح الرشيدي","1113738122",""],["سعود أحمد سعود الصعيدي","1105009342",""],["عبدالله عبدالرحمن المشوح","1073943001",""]];
+let db,auth;const S={tab:'home',emps:[],pay:{},leaves:[],users:[],apprs:[],unsub:[],f:'pending',q:''};
+const T=()=>ymd(new Date());
+const toast=m=>{const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),2600)};
+const ts=()=>firebase.firestore.FieldValue.serverTimestamp();
+const onLeave=id=>S.leaves.find(l=>l.empId===id&&l.status==='approved'&&l.from<=T()&&l.to>=T());
+const bdIn=b=>{if(!b)return null;const[,m,d]=b.split('-').map(Number),n=new Date(),t0=new Date(n.getFullYear(),n.getMonth(),n.getDate());let t=new Date(n.getFullYear(),m-1,d);if(t<t0)t=new Date(n.getFullYear()+1,m-1,d);return Math.round((t-t0)/864e5)};
+const used=id=>S.leaves.filter(l=>l.empId===id&&l.status==='approved'&&l.type==='سنوية'&&l.from.slice(0,4)===T().slice(0,4)).reduce((a,l)=>a+l.days,0);
+
+if(typeof FIREBASE_CONFIG==='undefined'||!FIREBASE_CONFIG.apiKey||FIREBASE_CONFIG.apiKey.startsWith('ضع')){
+ $('#app').innerHTML='<div class="login"><div class="card"><b>الإعداد غير مكتمل</b><p class="mut">افتح ملف config.js والصق إعدادات مشروع Firebase ثم ارفع الملفات من جديد.</p></div></div>';
+}else{
+ firebase.initializeApp(FIREBASE_CONFIG);auth=firebase.auth();db=firebase.firestore();
+ db.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+ auth.onAuthStateChanged(u=>{S.unsub.forEach(f=>f());S.unsub=[];u?boot(u):loginView()});
+}
+addEventListener('online',()=>$('#off').style.display='none');addEventListener('offline',()=>$('#off').style.display='block');
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+function shell(body,nav){return`<header><span class="me" data-a="out">خروج</span><b>مؤسسة عبدالمحسن علي السهلي</b><small>حائل · نظام شؤون الموظفين</small></header><main>${body}</main>${nav||''}`}
+function loginView(reg){$('#app').innerHTML=`<div class="login"><div style="text-align:center;margin-bottom:18px"><img src="icon-180.png" width="84" style="border-radius:20px"><h2 style="margin:10px 0 2px;color:var(--ink2)">مؤسسة عبدالمحسن علي السهلي</h2><div class="mut">حائل</div></div><div class="card">${reg?'<label>الاسم الكامل</label><input id="rn" autocomplete="name">':''}<label>البريد الإلكتروني</label><input id="em" type="email" dir="ltr" autocomplete="email"><label>كلمة المرور</label><input id="pw" type="password" dir="ltr" autocomplete="current-password"><button class="btn" style="width:100%" data-a="${reg?'reg':'in'}">${reg?'إنشاء حساب':'دخول'}</button><p style="text-align:center;margin:12px 0 0" class="mut"><a href="#" data-a="${reg?'lg':'rg'}">${reg?'لدي حساب':'حساب جديد'}</a>${reg?'':' · <a href="#" data-a="rst">نسيت كلمة المرور</a>'}</p></div></div>`}
+const errs={'auth/invalid-credential':'البريد أو كلمة المرور غير صحيحة','auth/email-already-in-use':'البريد مسجل مسبقاً','auth/weak-password':'كلمة المرور أقصر من ٦ أحرف','auth/invalid-email':'البريد غير صالح','auth/network-request-failed':'لا يوجد اتصال بالإنترنت'};
+
+async function boot(u){
+ $('#app').innerHTML=shell('<p class="mut" style="text-align:center;margin-top:40px">جارٍ التحميل…</p>');
+ try{
+ const ow=await db.doc('settings/owner').get();
+ if(!ow.exists){S.claim=1;return $('#app').innerHTML=shell(`<div class="card"><b>تهيئة النظام</b><p class="mut">أول حساب يضغط الزر يصبح صاحب صلاحية الاعتماد، ويمكنه منحها لغيره لاحقاً. اضغط الزر من حسابك أنت فقط.</p><button class="btn" data-a="claim">تفعيل حسابي</button></div>`)}
+ S.owner=ow.data().uid===u.uid;S.ap=S.owner||(await db.doc('approvers/'+u.uid).get()).exists;
+ let ud=await db.doc('users/'+u.uid).get();
+ if(!ud.exists){await db.doc('users/'+u.uid).set({name:S.rn||u.email.split('@')[0],email:u.email,empId:null,created:ts()});ud=await db.doc('users/'+u.uid).get()}
+ S.me=ud.data();S.tab=S.ap?'home':'mine';
+ const sub=(q,k,f)=>S.unsub.push(q.onSnapshot(s=>{S[k]=f(s);render()},e=>console.error(e)));
+ if(S.ap){const m=s=>s.docs.map(d=>({id:d.id,...d.data()}));
+  sub(db.collection('employees'),'emps',m);sub(db.collection('payroll'),'pay',s=>Object.fromEntries(s.docs.map(d=>[d.id,d.data().salary])));
+  sub(db.collection('leaves'),'leaves',s=>m(s).sort((a,b)=>(b.from||'').localeCompare(a.from||'')));sub(db.collection('users'),'users',m);sub(db.collection('approvers'),'apprs',m)}
+ else{S.unsub.push(db.doc('users/'+u.uid).onSnapshot(s=>{S.me=s.data();const id=S.me.empId;
+   if(id&&S.myid!==id){S.myid=id;S.unsub.push(db.doc('employees/'+id).onSnapshot(e=>{S.emps=e.exists?[{id:e.id,...e.data()}]:[];render()}));
+   S.unsub.push(db.collection('leaves').where('empId','==',id).onSnapshot(l=>{S.leaves=l.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.from.localeCompare(a.from));render()}))}render()}))}
+ render();
+ }catch(e){console.error(e);$('#app').innerHTML=shell(`<div class="card"><b>تعذّر التحميل</b><p class="mut">${esc(e.code||e.message)}<br>تأكد من نشر قواعد الأمان (firestore.rules) ومن الاتصال بالإنترنت.</p></div>`)}
+}
+
+function render(){
+ if(!auth.currentUser||!S.me)return;
+ let tabs,body;
+ if(S.ap){tabs=[['home','الرئيسية'],['emps','الموظفون'],['leaves','الإجازات']];if(S.owner)tabs.push(['acc','الصلاحيات']);
+  body={home:vHome,emps:vEmps,leaves:vLeaves,acc:vAcc}[S.tab]()}
+ else{tabs=[['mine','طلباتي'],['new','طلب جديد'],['info','بياناتي']];body={mine:vMine,new:vNew,info:vInfo}[S.tab]()}
+ const fab=S.ap&&S.tab==='emps'?'<button class="fab" data-a="addEmp">+</button>':'';
+ const keep=document.activeElement&&document.activeElement.id==='sq';
+ $('#app').innerHTML=shell(body+fab,`<nav>${tabs.map(t=>`<button class="${S.tab===t[0]?'on':''}" data-a="tab" data-i="${t[0]}">${t[1]}</button>`).join('')}</nav>`);
+ if(keep){const q=$('#sq');q.focus();q.setSelectionRange(q.value.length,q.value.length)}
+}
+const lcard=(l,ap)=>`<div class="card"><div class="row"><b>${esc(l.empName)}</b><span class="badge ${ST[l.status][1]}">${ST[l.status][0]}</span></div><div class="mut">إجازة ${esc(l.type)} · ${l.days} يوم<br>من ${fd(l.from)} إلى ${fd(l.to)}</div>${l.reason?`<div style="margin-top:6px">${esc(l.reason)}</div>`:''}${l.note?`<div class="mut" style="margin-top:6px">ملاحظة القرار: ${esc(l.note)}</div>`:''}${ap&&l.status==='pending'?`<div class="row" style="margin-top:10px;justify-content:flex-start"><button class="btn g s" data-a="ok" data-i="${l.id}">قبول</button><button class="btn r s" data-a="no" data-i="${l.id}">رفض</button></div>`:''}${ap&&l.status!=='pending'?`<div style="margin-top:8px"><button class="btn l s" data-a="undo" data-i="${l.id}">إعادة للانتظار</button></div>`:''}</div>`;
+function vHome(){
+ const pend=S.leaves.filter(l=>l.status==='pending'),now=S.emps.filter(e=>onLeave(e.id)),tot=Object.values(S.pay).reduce((a,b)=>a+(+b||0),0);
+ const bds=S.emps.map(e=>({e,n:bdIn(e.birth)})).filter(x=>x.n!==null&&x.n<=30).sort((a,b)=>a.n-b.n);
+ return`<div class="grid"><div class="stat"><b>${S.emps.length}</b><span>إجمالي الموظفين</span></div><div class="stat"><b>${now.length}</b><span>في إجازة الآن</span></div><div class="stat"><b>${pend.length}</b><span>طلبات بانتظار القرار</span></div><div class="stat"><b style="font-size:20px;padding-top:5px">${nf(tot)}</b><span>إجمالي الرواتب الشهرية (ر.س)</span></div></div>
+ <h3>طلبات بانتظار القرار</h3>${pend.map(l=>lcard(l,1)).join('')||'<div class="card mut">لا توجد طلبات معلقة</div>'}
+ <h3>في إجازة الآن</h3>${now.map(e=>{const l=onLeave(e.id);return`<div class="card row"><b>${esc(e.name)}</b><span class="mut">يعود بعد ${fd(l.to)}</span></div>`}).join('')||'<div class="card mut">لا أحد في إجازة اليوم</div>'}
+ <h3>أعياد ميلاد خلال ٣٠ يوماً</h3>${bds.map(x=>`<div class="card row"><b>${esc(x.e.name)}</b><span class="mut">${fd(x.e.birth)} · ${x.n?'بعد '+x.n+' يوم':'اليوم'}</span></div>`).join('')||'<div class="card mut">لا توجد أعياد ميلاد قريبة</div>'}`}
+function vEmps(){
+ const q=S.q.trim(),L=S.emps.filter(e=>!q||(e.name+(e.job||'')+(e.nid||'')+(e.phone||'')).includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+ return`<input id="sq" placeholder="بحث بالاسم أو الوظيفة أو الهوية أو الجوال" value="${esc(S.q)}">${!S.emps.length?`<div class="card"><b>لا يوجد موظفون بعد</b><p class="mut">يمكنك تحميل الموظفين الـ١٢ الجاهزين ثم إضافة بقية العمالة يدوياً أو بالنسخ واللصق.</p><button class="btn" data-a="seed">تحميل الموظفين الـ١٢</button> <button class="btn l" data-a="bulk">إضافة جماعية</button></div>`:`<div class="mut" style="margin:0 2px 8px">${L.length} موظف · <a href="#" data-a="bulk">إضافة جماعية</a></div>`}
+ ${L.map(e=>{const l=onLeave(e.id);return`<div class="card" data-a="emp" data-i="${e.id}"><div class="row"><b>${esc(e.name)}</b>${l?'<span class="badge b-leave">في إجازة</span>':''}</div><div class="row mut"><span>${esc(e.job||'—')}</span><span class="sal">${S.pay[e.id]?nf(S.pay[e.id])+' ر.س':'—'}</span></div><div class="mut">ميلاد: ${fd(e.birth)}${l?' · يعود بعد '+fd(l.to):''}</div></div>`}).join('')}`}
+function vLeaves(){const L=S.leaves.filter(l=>S.f==='all'||l.status===S.f);
+ return`<div class="chips">${[['pending','بانتظار القرار'],['approved','مقبولة'],['rejected','مرفوضة'],['all','الكل']].map(c=>`<button class="btn s ${S.f===c[0]?'':'l'}" data-a="flt" data-i="${c[0]}">${c[1]}</button>`).join('')}</div>${L.map(l=>lcard(l,1)).join('')||'<div class="card mut">لا توجد طلبات</div>'}`}
+function vAcc(){const ids=new Set(S.apprs.map(a=>a.id));
+ return`<h3>أصحاب صلاحية الاعتماد</h3><div class="card row"><b>${esc(S.me.name)} (أنت)</b><span class="badge b-ok">صلاحية كاملة</span></div>${S.apprs.map(a=>{const u=S.users.find(x=>x.id===a.id)||{};return`<div class="card row"><div><b>${esc(u.name||a.id)}</b><div class="mut">${esc(u.email||'')}</div></div><button class="btn r s" data-a="rmAp" data-i="${a.id}">سحب</button></div>`}).join('')}
+ <h3>الحسابات المسجلة — منح صلاحية الاعتماد أو ربط بموظف</h3>${S.users.filter(u=>u.id!==auth.currentUser.uid).map(u=>{const e=S.emps.find(x=>x.id===u.empId);return`<div class="card"><div class="row"><div><b>${esc(u.name)}</b><div class="mut">${esc(u.email)}</div></div>${ids.has(u.id)?'<span class="badge b-ok">معتمد</span>':`<button class="btn l s" data-a="addAp" data-i="${u.id}">منح الصلاحية</button>`}</div><div class="mut" style="margin-top:6px">${e?'مرتبط بـ '+esc(e.name):'غير مرتبط بموظف — اربطه من بطاقة الموظف'}</div></div>`}).join('')||'<div class="card mut">لا توجد حسابات أخرى بعد</div>'}`}
+function vMine(){const e=S.emps[0];if(!S.me.empId)return`<div class="card"><b>حسابك بانتظار الربط</b><p class="mut">سيتم ربط حسابك ببطاقتك الوظيفية قريباً، وبعدها تستطيع رفع طلبات الإجازة.</p></div>`;
+ const ent=e?.ent||21;return`<div class="grid"><div class="stat"><b>${Math.max(0,ent-used(S.me.empId))}</b><span>رصيد الإجازة السنوية (يوم)</span></div><div class="stat"><b>${used(S.me.empId)}</b><span>المستخدم هذا العام</span></div></div>${onLeave(S.me.empId)?'<div class="card" style="margin-top:10px"><span class="badge b-leave">أنت في إجازة حالياً</span></div>':''}<h3>طلباتي</h3>${S.leaves.map(l=>lcard(l,0)).join('')||'<div class="card mut">لم ترفع أي طلب بعد</div>'}`}
+function vNew(){if(!S.me.empId)return vMine();return`<div class="card"><label>نوع الإجازة</label><select id="lt">${TYPES.map(t=>`<option>${t}</option>`).join('')}</select><label>من تاريخ</label><input id="lf" type="date" min="${T()}" value="${T()}"><label>إلى تاريخ</label><input id="ll" type="date" min="${T()}" value="${T()}"><label>السبب (اختياري)</label><textarea id="lr" rows="3"></textarea><button class="btn" style="width:100%" data-a="send">رفع الطلب</button></div>`}
+function vInfo(){const e=S.emps[0];if(!e)return vMine();return`<div class="card"><b>${esc(e.name)}</b><div class="mut">${esc(e.job||'')}</div><hr style="border:0;border-top:1px solid var(--line)"><div class="mut">رقم الجوال: ${esc(e.phone||'—')}<br>تاريخ الميلاد: ${fd(e.birth)}<br>تاريخ التعيين: ${fd(e.hire)}</div></div>`}
+
+function sheet(h){const s=document.createElement('div');s.className='sheet';s.id='sh';s.innerHTML=`<div>${h}</div>`;s.addEventListener('click',e=>{if(e.target===s)s.remove()});document.body.append(s)}
+function empForm(e){e=e||{};const L=S.leaves.filter(l=>l.empId===e.id),lk=S.users.find(u=>u.empId===e.id&&e.id);
+ const f=(k,l,v,t)=>`<label>${l}</label><input id="f_${k}" type="${t||'text'}" value="${esc(v)}">`;
+ sheet(`<div class="row"><b style="font-size:18px">${e.id?'بطاقة الموظف':'موظف جديد'}</b><button class="btn l s" data-a="close">إغلاق</button></div><div style="margin-top:12px">${f('name','الاسم الكامل',e.name)}${f('job','الوظيفة',e.job)}${f('phone','رقم الجوال',e.phone,'tel')}${f('nid','رقم الهوية',e.nid)}${f('sal','الراتب الشهري (ر.س)',S.pay[e.id]||'','number')}${f('birth','تاريخ الميلاد',e.birth,'date')}${f('hire','تاريخ التعيين',e.hire,'date')}${f('ent','رصيد الإجازة السنوية (يوم)',e.ent||21,'number')}<label>ملاحظات</label><textarea id="f_notes" rows="2">${esc(e.notes)}</textarea>
+ ${e.id?`<label>الحساب المرتبط بالتطبيق</label><select id="f_uid"><option value="">— غير مرتبط —</option>${S.users.map(u=>`<option value="${u.id}" ${lk&&lk.id===u.id?'selected':''}>${esc(u.name)} · ${esc(u.email)}</option>`).join('')}</select>`:''}
+ <button class="btn" style="width:100%" data-a="save" data-i="${e.id||''}">حفظ</button>${e.id?`<button class="btn r" style="width:100%;margin-top:8px" data-a="del" data-i="${e.id}">حذف الموظف</button><h3>سجل الإجازات · المتبقي ${Math.max(0,(e.ent||21)-used(e.id))} يوم</h3>${L.map(l=>`<div class="card row"><span>${esc(l.type)} · ${fd(l.from)} ← ${fd(l.to)}</span><span class="badge ${ST[l.status][1]}">${ST[l.status][0]}</span></div>`).join('')||'<div class="mut">لا توجد إجازات</div>'}`:''}</div>`)}
+function ask(t,cb,ph){sheet(`<b>${t}</b><textarea id="ak" rows="3" placeholder="${ph||''}" style="margin-top:10px"></textarea><div class="row" style="justify-content:flex-start"><button class="btn" data-a="akok">تأكيد</button><button class="btn l" data-a="close">إلغاء</button></div>`);S.akcb=cb}
+
+const A={
+ tab:(i)=>{S.tab=i;render()},flt:i=>{S.f=i;render()},close:()=>$('#sh')?.remove(),
+ out:()=>auth.signOut(),rg:()=>loginView(1),lg:()=>loginView(),
+ in:()=>auth.signInWithEmailAndPassword($('#em').value.trim(),$('#pw').value).catch(e=>toast(errs[e.code]||'تعذّر الدخول')),
+ reg:()=>{S.rn=$('#rn').value.trim();if(!S.rn)return toast('اكتب اسمك');auth.createUserWithEmailAndPassword($('#em').value.trim(),$('#pw').value).catch(e=>toast(errs[e.code]||'تعذّر إنشاء الحساب'))},
+ rst:()=>{const m=$('#em').value.trim();if(!m)return toast('اكتب بريدك أولاً');auth.sendPasswordResetEmail(m).then(()=>toast('أُرسل رابط تغيير كلمة المرور')).catch(()=>toast('تعذّر الإرسال'))},
+ claim:async()=>{const u=auth.currentUser;try{await db.doc('settings/owner').set({uid:u.uid});boot(u)}catch(e){toast('سبق تفعيل النظام');boot(u)}},
+ addEmp:()=>empForm(),emp:i=>empForm(S.emps.find(e=>e.id===i)),
+ save:async i=>{const v=k=>$('#f_'+k).value.trim();if(!v('name'))return toast('الاسم مطلوب');
+  const d={name:v('name'),job:v('job'),phone:v('phone'),nid:v('nid'),birth:v('birth'),hire:v('hire'),ent:+v('ent')||21,notes:v('notes')};
+  const ref=i?db.collection('employees').doc(i):db.collection('employees').doc(),b=db.batch();b.set(ref,d,{merge:true});b.set(db.doc('payroll/'+ref.id),{salary:+v('sal')||0});
+  const sel=$('#f_uid');if(sel){S.users.filter(u=>u.empId===ref.id&&u.id!==sel.value).forEach(u=>b.update(db.doc('users/'+u.id),{empId:null}));if(sel.value)b.update(db.doc('users/'+sel.value),{empId:ref.id})}
+  try{await b.commit();A.close();toast('تم الحفظ')}catch(e){toast('تعذّر الحفظ')}},
+ del:i=>ask('لتأكيد حذف الموظف نهائياً اكتب: حذف',async()=>{if($('#ak').value.trim()!=='حذف')return toast('لم يتم الحذف');const b=db.batch();b.delete(db.doc('employees/'+i));b.delete(db.doc('payroll/'+i));S.users.filter(u=>u.empId===i).forEach(u=>b.update(db.doc('users/'+u.id),{empId:null}));await b.commit();A.close();toast('تم الحذف')}),
+ seed:async()=>{const b=db.batch();SEED.forEach(s=>{const r=db.collection('employees').doc(s[1]);b.set(r,{name:s[0],nid:s[1],birth:s[2],job:'',phone:'',hire:'',ent:21,notes:''},{merge:true});b.set(db.doc('payroll/'+s[1]),{salary:0},{merge:true})});await b.commit();toast('تمت إضافة ١٢ موظف')},
+ bulk:()=>sheet(`<b>إضافة جماعية</b><p class="mut">كل موظف في سطر، والحقول مفصولة بفاصلة:<br>الاسم، الوظيفة، الجوال، الراتب، تاريخ الميلاد (٢٠٠٠-٠١-٣١ بالأرقام الإنجليزية)<br>الاسم فقط يكفي.</p><textarea id="bk" rows="9" dir="rtl" placeholder="محمد علي، عامل نظافة، 05xxxxxxxx، 2500، 1990-05-20"></textarea><div class="row" style="justify-content:flex-start"><button class="btn" data-a="bkok">إضافة</button><button class="btn l" data-a="close">إلغاء</button></div>`),
+ bkok:async()=>{const rows=$('#bk').value.split('\n').map(r=>r.split(/[,،]/).map(x=>x.trim())).filter(r=>r[0]);if(!rows.length)return;
+  for(let k=0;k<rows.length;k+=200){const b=db.batch();rows.slice(k,k+200).forEach(r=>{const ref=db.collection('employees').doc();b.set(ref,{name:r[0],job:r[1]||'',phone:r[2]||'',nid:'',birth:/^\d{4}-\d\d-\d\d$/.test(r[4]||'')?r[4]:'',hire:'',ent:21,notes:''});b.set(db.doc('payroll/'+ref.id),{salary:+r[3]||0})});await b.commit()}A.close();toast('تمت إضافة '+rows.length+' موظف')},
+ ok:i=>db.doc('leaves/'+i).update({status:'approved',by:S.me.name,decidedAt:ts()}).then(()=>toast('تم قبول الطلب')),
+ no:i=>ask('سبب الرفض (اختياري)',()=>db.doc('leaves/'+i).update({status:'rejected',note:$('#ak').value.trim(),by:S.me.name,decidedAt:ts()}).then(()=>{A.close();toast('تم رفض الطلب')})),
+ undo:i=>db.doc('leaves/'+i).update({status:'pending',note:''}),
+ akok:()=>S.akcb(),
+ addAp:i=>db.doc('approvers/'+i).set({at:ts()}).then(()=>toast('تم منح الصلاحية')),
+ rmAp:i=>db.doc('approvers/'+i).delete().then(()=>toast('تم سحب الصلاحية')),
+ send:async()=>{const f=$('#lf').value,t=$('#ll').value;if(!f||!t||t<f)return toast('تحقق من التواريخ');const e=S.emps[0];if(!e)return;
+  const d=dd(f,t);if($('#lt').value==='سنوية'&&d>(e.ent||21)-used(e.id)&&!confirm('الأيام المطلوبة أكثر من رصيدك. هل تريد المتابعة؟'))return;
+  try{await db.collection('leaves').add({empId:e.id,empName:e.name,type:$('#lt').value,from:f,to:t,days:d,reason:$('#lr').value.trim(),status:'pending',createdAt:ts()});S.tab='mine';render();toast('تم رفع الطلب')}catch(x){toast('تعذّر رفع الطلب')}}
+};
+document.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a||!A[a.dataset.a])return;if(a.tagName==='A')e.preventDefault();if(a.dataset.a==='emp'&&e.target.closest('button'))return;A[a.dataset.a](a.dataset.i,a)});
+document.addEventListener('input',e=>{if(e.target.id==='sq'){S.q=e.target.value;render()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='pw')$('[data-a=in],[data-a=reg]')?.click()});
+</script>
+</body>
+</html>
