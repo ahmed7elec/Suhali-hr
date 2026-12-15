@@ -62,6 +62,11 @@ addEventListener('unhandledrejection',function(e){show(e.reason&&(e.reason.code|
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<script>
+window.OneSignalDeferred=window.OneSignalDeferred||[];
+OneSignalDeferred.push(async function(OS){try{await OS.init({appId:"ae532a62-0f2a-46bc-ab7e-de4e63ae0ba8",serviceWorkerPath:"Suhali-hr/sw.js",serviceWorkerParam:{scope:"/Suhali-hr/"}})}catch(e){console.error(e)}});
+</script>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -108,7 +113,7 @@ async function boot(u){
  S.owner=ow.data().uid===u.uid;S.ap=S.owner||(await db.doc('approvers/'+u.uid).get()).exists;
  let ud=await db.doc('users/'+u.uid).get();
  if(!ud.exists){await db.doc('users/'+u.uid).set({name:S.rn||u.email.split('@')[0],email:u.email,empId:null,created:ts()});ud=await db.doc('users/'+u.uid).get()}
- S.me=ud.data();S.tab=S.ap?'home':'mine';
+ S.me=ud.data();S.tab=S.ap?'home':'mine';try{OneSignalDeferred.push(OS=>OS.login(u.uid))}catch(e){}
  const sub=(q,k,f)=>S.unsub.push(q.onSnapshot(s=>{S[k]=f(s);render()},e=>console.error(e)));
  if(S.ap){const m=s=>s.docs.map(d=>({id:d.id,...d.data()}));
   sub(db.collection('employees'),'emps',m);sub(db.collection('payroll'),'pay',s=>Object.fromEntries(s.docs.map(d=>[d.id,d.data().salary])));
@@ -133,10 +138,12 @@ function render(){
  if(keep){const q=$('#sq');q.focus();q.setSelectionRange(q.value.length,q.value.length)}
 }
 const lcard=(l,ap)=>`<div class="card"><div class="row"><b>${esc(l.empName)}</b><span class="badge ${ST[l.status][1]}">${ST[l.status][0]}</span></div><div class="mut">إجازة ${esc(l.type)} · ${l.days} يوم<br>من ${fd(l.from)} إلى ${fd(l.to)}</div>${l.reason?`<div style="margin-top:6px">${esc(l.reason)}</div>`:''}${l.note?`<div class="mut" style="margin-top:6px">ملاحظة القرار: ${esc(l.note)}</div>`:''}${ap&&l.status==='pending'?`<div class="row" style="margin-top:10px;justify-content:flex-start"><button class="btn g s" data-a="ok" data-i="${l.id}">قبول</button><button class="btn r s" data-a="no" data-i="${l.id}">رفض</button></div>`:''}${ap&&l.status!=='pending'?`<div class="row" style="margin-top:8px;justify-content:flex-start"><button class="btn g s" data-a="waL" data-i="${l.id}">إبلاغ الموظف واتساب</button><button class="btn l s" data-a="undo" data-i="${l.id}">إعادة للانتظار</button></div>`:''}</div>`;
+function pushCard(){if(S.pushOn)return'';const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),st=navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches),need=ios&&!st;
+ return`<div class="card row" style="margin-bottom:12px"><div><b>الإشعارات</b><div class="mut">${need?'ثبّت التطبيق على الشاشة الرئيسية، ثم افتحه من الأيقونة وفعّل الإشعارات':'فعّل الإشعارات لتصلك التعميمات على جوالك'}</div></div>${need?'':'<button class="btn s" data-a="push">تفعيل</button>'}</div>`}
 function vHome(){
  const pend=S.leaves.filter(l=>l.status==='pending'),now=S.emps.filter(e=>onLeave(e.id)),tot=Object.values(S.pay).reduce((a,b)=>a+(+b||0),0);
  const bds=S.emps.map(e=>({e,n:bdIn(e.birth)})).filter(x=>x.n!==null&&x.n<=30).sort((a,b)=>a.n-b.n);
- return`<div class="grid"><div class="stat"><b>${S.emps.length}</b><span>إجمالي الموظفين</span></div><div class="stat"><b>${now.length}</b><span>في إجازة الآن</span></div><div class="stat"><b>${pend.length}</b><span>طلبات بانتظار القرار</span></div><div class="stat"><b style="font-size:20px;padding-top:5px">${nf(tot)}</b><span>إجمالي الرواتب الشهرية (ر.س)</span></div></div>
+ return`${pushCard()}<div class="grid"><div class="stat"><b>${S.emps.length}</b><span>إجمالي الموظفين</span></div><div class="stat"><b>${now.length}</b><span>في إجازة الآن</span></div><div class="stat"><b>${pend.length}</b><span>طلبات بانتظار القرار</span></div><div class="stat"><b style="font-size:20px;padding-top:5px">${nf(tot)}</b><span>إجمالي الرواتب الشهرية (ر.س)</span></div></div>
  <h3>طلبات بانتظار القرار</h3>${pend.map(l=>lcard(l,1)).join('')||'<div class="card mut">لا توجد طلبات معلقة</div>'}
  ${expBlock()}<h3>في إجازة الآن</h3>${now.map(e=>{const l=onLeave(e.id);return`<div class="card row"><b>${esc(e.name)}</b><span class="mut">يعود بعد ${fd(l.to)}</span></div>`}).join('')||'<div class="card mut">لا أحد في إجازة اليوم</div>'}
  <h3>أعياد ميلاد خلال ٣٠ يوماً</h3>${bds.map(x=>`<div class="card row"><b>${esc(x.e.name)}</b><span class="mut">${fd(x.e.birth)} · ${x.n?'بعد '+x.n+' يوم':'اليوم'}</span></div>`).join('')||'<div class="card mut">لا توجد أعياد ميلاد قريبة</div>'}${siteBlock()}`}
@@ -152,7 +159,7 @@ function vAcc(){const ids=new Set(S.apprs.map(a=>a.id));
  <h3>الحسابات المسجلة — منح صلاحية الاعتماد أو ربط بموظف</h3>${S.users.filter(u=>u.id!==auth.currentUser.uid).map(u=>{const e=S.emps.find(x=>x.id===u.empId);return`<div class="card"><div class="row"><div><b>${esc(u.name)}</b><div class="mut">${esc(u.email)}</div></div>${ids.has(u.id)?'<span class="badge b-ok">معتمد</span>':`<button class="btn l s" data-a="addAp" data-i="${u.id}">منح الصلاحية</button>`}</div><div class="mut" style="margin-top:6px">${e?'مرتبط بـ '+esc(e.name):'غير مرتبط بموظف — اربطه من بطاقة الموظف'}</div></div>`}).join('')||'<div class="card mut">لا توجد حسابات أخرى بعد</div>'}`}
 function vAnn(){const ap=S.ap;return`${ap?'<button class="btn" style="width:100%;margin-bottom:12px" data-a="addAnn">+ تعميم جديد</button>':''}${S.anns.map(a=>`<div class="card"><div class="row"><b>${esc(a.title)}</b><span class="mut">${fd(a.date)}</span></div><div style="margin-top:8px;white-space:pre-wrap">${esc(a.body)}</div>${ap?`<div class="row" style="margin-top:10px;justify-content:flex-start"><button class="btn l s" data-a="wa" data-i="${a.id}">مشاركة واتساب</button><button class="btn r s" data-a="delAnn" data-i="${a.id}">حذف</button></div>`:''}</div>`).join('')||'<div class="card mut">لا توجد تعميمات</div>'}`}
 function vMine(){const e=S.emps[0];if(!S.me.empId)return`<div class="card"><b>حسابك بانتظار الربط</b><p class="mut">سيتم ربط حسابك ببطاقتك الوظيفية قريباً، وبعدها تستطيع رفع طلبات الإجازة.</p></div>`;
- const ent=e?.ent||21;return`<div class="grid"><div class="stat"><b>${Math.max(0,ent-used(S.me.empId))}</b><span>رصيد الإجازة السنوية (يوم)</span></div><div class="stat"><b>${used(S.me.empId)}</b><span>المستخدم هذا العام</span></div></div>${onLeave(S.me.empId)?'<div class="card" style="margin-top:10px"><span class="badge b-leave">أنت في إجازة حالياً</span></div>':''}<h3>طلباتي</h3>${S.leaves.map(l=>lcard(l,0)).join('')||'<div class="card mut">لم ترفع أي طلب بعد</div>'}`}
+ const ent=e?.ent||21;return`${pushCard()}<div class="grid"><div class="stat"><b>${Math.max(0,ent-used(S.me.empId))}</b><span>رصيد الإجازة السنوية (يوم)</span></div><div class="stat"><b>${used(S.me.empId)}</b><span>المستخدم هذا العام</span></div></div>${onLeave(S.me.empId)?'<div class="card" style="margin-top:10px"><span class="badge b-leave">أنت في إجازة حالياً</span></div>':''}<h3>طلباتي</h3>${S.leaves.map(l=>lcard(l,0)).join('')||'<div class="card mut">لم ترفع أي طلب بعد</div>'}`}
 function vNew(){if(!S.me.empId)return vMine();return`<div class="card"><label>نوع الإجازة</label><select id="lt">${TYPES.map(t=>`<option>${t}</option>`).join('')}</select><label>من تاريخ</label><input id="lf" type="date" min="${T()}" value="${T()}"><label>إلى تاريخ</label><input id="ll" type="date" min="${T()}" value="${T()}"><label>السبب (اختياري)</label><textarea id="lr" rows="3"></textarea><button class="btn" style="width:100%" data-a="send">رفع الطلب</button></div>`}
 function vInfo(){const e=S.emps[0];if(!e)return vMine();return`<div class="card"><b>${esc(e.name)}</b><div class="mut">${esc(e.job||'')}</div><hr style="border:0;border-top:1px solid var(--line)"><div class="mut">رقم الجوال: ${esc(e.phone||'—')}<br>تاريخ الميلاد: ${fd(e.birth)}<br>تاريخ التعيين: ${fd(e.hire)}</div></div>`}
 
@@ -171,7 +178,7 @@ async function packFile(f){if(!f)return null;
 function fileUrl(f){const b=atob(f.data),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return URL.createObjectURL(new Blob([u],{type:f.mime}))}
 const A={
  tab:(i)=>{S.tab=i;render()},flt:i=>{S.f=i;render()},close:()=>{const a=document.querySelectorAll('.sheet');a[a.length-1]?.remove()},
- out:()=>auth.signOut(),rg:()=>loginView(1),lg:()=>loginView(),
+ out:()=>{try{window.OneSignal&&OneSignal.logout&&OneSignal.logout()}catch(e){}auth.signOut()},rg:()=>loginView(1),lg:()=>loginView(),
  in:()=>auth.signInWithEmailAndPassword($('#em').value.trim(),$('#pw').value).catch(e=>toast(errs[e.code]||'تعذّر الدخول')),
  reg:()=>{S.rn=$('#rn').value.trim();if(!S.rn)return toast('اكتب اسمك');auth.createUserWithEmailAndPassword($('#em').value.trim(),$('#pw').value).catch(e=>toast(errs[e.code]||'تعذّر إنشاء الحساب'))},
  rst:()=>{const m=$('#em').value.trim();if(!m)return toast('اكتب بريدك أولاً');auth.sendPasswordResetEmail(m).then(()=>toast('أُرسل رابط تغيير كلمة المرور')).catch(()=>toast('تعذّر الإرسال'))},
@@ -191,6 +198,7 @@ const A={
  no:i=>ask('سبب الرفض (اختياري)',()=>db.doc('leaves/'+i).update({status:'rejected',note:$('#ak').value.trim(),by:S.me.name,decidedAt:ts()}).then(()=>{A.close();toast('تم رفض الطلب')})),
  undo:i=>db.doc('leaves/'+i).update({status:'pending',note:''}),
  akok:()=>S.akcb(),
+ push:()=>{if(!window.OneSignal||!OneSignal.Notifications)return toast('الإشعارات غير جاهزة، أعد فتح التطبيق');OneSignal.Notifications.requestPermission().then(()=>{S.pushOn=!!(OneSignal.User&&OneSignal.User.PushSubscription.optedIn);toast(S.pushOn?'تم تفعيل الإشعارات':'لم يتم التفعيل، تأكد من السماح بالإشعارات من الإعدادات');render()}).catch(()=>toast('تعذّر التفعيل'))},
  site:i=>{S.site=i;render()},
  xe:()=>dl('الموظفون',[['الاسم','الوظيفة','الموقع','الجوال','رقم الهوية','الراتب','تاريخ الميلاد','تاريخ التعيين',...DOCS.map(d=>'انتهاء '+d[1])],...S.emps.map(e=>[e.name,e.job,e.site,e.phone,e.nid,S.pay[e.id]||0,e.birth,e.hire,...DOCS.map(d=>e[d[0]])])]),
  xl:()=>dl('الإجازات',[['الموظف','النوع','من','إلى','الأيام','الحالة','السبب','ملاحظة القرار'],...S.leaves.map(l=>[l.empName,l.type,l.from,l.to,l.days,ST[l.status][0],l.reason,l.note])]),
@@ -211,6 +219,7 @@ const A={
   const d=dd(f,t);if($('#lt').value==='سنوية'&&d>(e.ent||21)-used(e.id)&&!confirm('الأيام المطلوبة أكثر من رصيدك. هل تريد المتابعة؟'))return;
   try{await db.collection('leaves').add({empId:e.id,empName:e.name,type:$('#lt').value,from:f,to:t,days:d,reason:$('#lr').value.trim(),status:'pending',createdAt:ts()});S.tab='mine';render();toast('تم رفع الطلب')}catch(x){toast('تعذّر رفع الطلب')}}
 };
+OneSignalDeferred.push(function(OS){try{S.pushOn=OS.User.PushSubscription.optedIn;OS.User.PushSubscription.addEventListener('change',e=>{S.pushOn=e.current.optedIn;if(S.me)render()})}catch(e){}});
 document.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a||!A[a.dataset.a])return;if(a.tagName==='A')e.preventDefault();if(a.dataset.a==='emp'&&e.target.closest('button'))return;A[a.dataset.a](a.dataset.i,a)});
 document.addEventListener('input',e=>{if(e.target.id==='sq'){S.q=e.target.value;render()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='pw')$('[data-a=in],[data-a=reg]')?.click()});
