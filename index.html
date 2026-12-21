@@ -50,6 +50,7 @@ label{font-size:13px;color:var(--mut)}
 input[type=checkbox]{width:20px;height:20px;margin:0;padding:0;flex:none}
 .n6 button{font-size:11.5px}
 button:disabled{opacity:.5}
+.copy{text-align:center;color:var(--mut);font-size:12px;margin:22px 0 4px;line-height:1.7}
 #off{display:none;background:var(--warn);color:#fff;text-align:center;font-size:13px;padding:3px}
 </style>
 </head>
@@ -104,8 +105,9 @@ if(typeof firebase==='undefined'){$('#app').innerHTML='<div class="login"><div c
 addEventListener('online',()=>$('#off').style.display='none');addEventListener('offline',()=>$('#off').style.display='block');
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
-function shell(body,nav){return`<header><span class="me" data-a="out">خروج</span><b>مؤسسة عبدالمحسن علي السهلي</b><small>حائل · نظام شؤون الموظفين</small></header><main>${body}</main>${nav||''}`}
-function loginView(reg){$('#app').innerHTML=`<div class="login"><div style="text-align:center;margin-bottom:18px"><img src="icon-180.png" width="84" style="border-radius:20px"><h2 style="margin:10px 0 2px;color:var(--ink2)">مؤسسة عبدالمحسن علي السهلي</h2><div class="mut">حائل</div></div><div class="card">${reg?'<label>الاسم الكامل</label><input id="rn" autocomplete="name">':''}<label>البريد الإلكتروني</label><input id="em" type="email" dir="ltr" autocomplete="email"><label>كلمة المرور</label><input id="pw" type="password" dir="ltr" autocomplete="current-password"><button class="btn" style="width:100%" data-a="${reg?'reg':'in'}">${reg?'إنشاء حساب':'دخول'}</button><p style="text-align:center;margin:12px 0 0" class="mut"><a href="#" data-a="${reg?'lg':'rg'}">${reg?'لدي حساب':'حساب جديد'}</a>${reg?'':' · <a href="#" data-a="rst">نسيت كلمة المرور</a>'}</p></div></div>`}
+const COPYR='جميع الحقوق محفوظة لـ أحمد بن عبدالرحمن الهريش';
+function shell(body,nav){return`<header><span class="me" data-a="out">خروج</span><b>مؤسسة عبدالمحسن علي السهلي</b><small>حائل · نظام شؤون الموظفين</small></header><main>${body}<div class="copy">${COPYR}</div></main>${nav||''}`}
+function loginView(reg){$('#app').innerHTML=`<div class="login"><div style="text-align:center;margin-bottom:18px"><img src="icon-180.png" width="84" style="border-radius:20px"><h2 style="margin:10px 0 2px;color:var(--ink2)">مؤسسة عبدالمحسن علي السهلي</h2><div class="mut">حائل</div></div><div class="card">${reg?'<label>الاسم الكامل</label><input id="rn" autocomplete="name">':''}<label>البريد الإلكتروني</label><input id="em" type="email" dir="ltr" autocomplete="email"><label>كلمة المرور</label><input id="pw" type="password" dir="ltr" autocomplete="current-password"><button class="btn" style="width:100%" data-a="${reg?'reg':'in'}">${reg?'إنشاء حساب':'دخول'}</button><p style="text-align:center;margin:12px 0 0" class="mut"><a href="#" data-a="${reg?'lg':'rg'}">${reg?'لدي حساب':'حساب جديد'}</a>${reg?'':' · <a href="#" data-a="rst">نسيت كلمة المرور</a>'}</p></div><div class="copy">${COPYR}</div></div>`}
 const errs={'auth/invalid-credential':'البريد أو كلمة المرور غير صحيحة','auth/email-already-in-use':'البريد مسجل مسبقاً','auth/weak-password':'كلمة المرور أقصر من ٦ أحرف','auth/invalid-email':'البريد غير صالح','auth/network-request-failed':'لا يوجد اتصال بالإنترنت'};
 
 async function boot(u){
