@@ -380,6 +380,111 @@ Object.assign(A,{
 });
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='wkm'){S.wkm=t.value;render()}else if(t.id==='wj'){S.wj=t.value;render()}});
 document.addEventListener('input',e=>{if(e.target.id==='wsq'){S.wq=e.target.value;render()}});
+/* ===== مولّد ملفات Excel الرسمية ===== */
+const XC={navy:'12263F',gold:'B8893A',goldl:'F6EBD3',grey:'F4F6F9',line:'9AA5B1',green:'DDF1E6',red:'F9DEDA',amber:'FBEFCF'};
+const XMON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const xmName=ym=>{const p=String(ym).split('-');return XMON[(+p[1]||1)-1]+' '+p[0]+'م'};
+const xx=s=>String(s==null?'':s).replace(/[&<>"\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]||''));
+const xcol=n=>{let s='';while(n>0){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s};
+function xlsxBuild(JSZ,sheets){
+ const fonts=[],fills=[],borders=[],xfs=[],fk={},flk={},bk={},xk={};
+ const fi=(sz,b,c)=>{const k=sz+'|'+b+'|'+c;if(!(k in fk)){fk[k]=fonts.length;fonts.push({sz,b,c})}return fk[k]};
+ const fl=c=>{if(!c)return 0;if(!(c in flk)){flk[c]=fills.length+2;fills.push(c)}return flk[c]};
+ const bd=(t,c)=>{const k=t+'|'+c;if(!(k in bk)){bk[k]=borders.length;borders.push({t,c})}return bk[k]};
+ const sty=o=>{o=o||{};const k=JSON.stringify(o);if(k in xk)return xk[k];
+  const x={nf:o.nf==='num'?164:o.nf==='int'?3:0,f:fi(o.sz||11,o.b?1:0,o.c||'000000'),fl:fl(o.fill),b:bd(o.bd||'none',o.bc||XC.line),h:o.h||'center',v:o.v||'center',w:o.wrap?1:0};
+  xk[k]=xfs.length;xfs.push(x);return xk[k]};
+ sty({});
+ const sheetXml=sheets.map((s,si)=>{
+  const rowsXml=s.rows.map((r,ri)=>{const n=ri+1;
+   const cells=(r.c||[]).map((c,ci)=>{const v=c[0],f=c[2],ref=xcol(ci+1)+n,i=sty(c[1]);
+    if(f!=null)return `<c r="${ref}" s="${i}"><f>${xx(f)}</f>${v==null?'':'<v>'+v+'</v>'}</c>`;
+    if(v==null||v==='')return `<c r="${ref}" s="${i}"/>`;
+    if(typeof v==='number')return `<c r="${ref}" s="${i}"><v>${v}</v></c>`;
+    return `<c r="${ref}" s="${i}" t="inlineStr"><is><t xml:space="preserve">${xx(v)}</t></is></c>`}).join('');
+   return `<row r="${n}"${r.h?` ht="${r.h}" customHeight="1"`:''}>${cells}</row>`}).join('');
+  const nc=Math.max(...s.rows.map(r=>(r.c||[]).length),1),lastRow=s.rows.length;
+  const cols=s.widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('');
+  const pane=s.freeze?`<pane ySplit="${s.freeze}" topLeftCell="A${s.freeze+1}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A${s.freeze+1}" sqref="A${s.freeze+1}"/>`:'';
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:${xcol(nc)}${lastRow}"/><sheetViews><sheetView rightToLeft="1" showGridLines="0" ${si===0?'tabSelected="1" ':''}workbookViewId="0">${pane}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="18"/><cols>${cols}</cols><sheetData>${rowsXml}</sheetData>${s.filter?`<autoFilter ref="${s.filter}"/>`:''}${s.merges&&s.merges.length?`<mergeCells count="${s.merges.length}">${s.merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`:''}<printOptions horizontalCentered="1"/><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="${s.landscape===false?'portrait':'landscape'}" fitToWidth="1" fitToHeight="0"/><headerFooter><oddFooter>&amp;C&amp;9صفحة &amp;P من &amp;N</oddFooter></headerFooter></worksheet>`});
+ const bx=b=>b.t==='none'?'<border><left/><right/><top/><bottom/><diagonal/></border>':b.t==='bottomgold'?`<border><left/><right/><top/><bottom style="medium"><color rgb="FF${XC.gold}"/></bottom><diagonal/></border>`:`<border><left style="thin"><color rgb="FF${b.c}"/></left><right style="thin"><color rgb="FF${b.c}"/></right><top style="thin"><color rgb="FF${b.c}"/></top><bottom style="thin"><color rgb="FF${b.c}"/></bottom><diagonal/></border>`;
+ const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00"/></numFmts><fonts count="${fonts.length}">${fonts.map(f=>`<font>${f.b?'<b/>':''}<sz val="${f.sz}"/><color rgb="FF${f.c}"/><name val="Arial"/><family val="2"/></font>`).join('')}</fonts><fills count="${fills.length+2}"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${fills.map(c=>`<fill><patternFill patternType="solid"><fgColor rgb="FF${c}"/><bgColor indexed="64"/></patternFill></fill>`).join('')}</fills><borders count="${borders.length}">${borders.map(bx).join('')}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.map(x=>`<xf numFmtId="${x.nf}" fontId="${x.f}" fillId="${x.fl}" borderId="${x.b}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${x.h}" vertical="${x.v}"${x.w?' wrapText="1"':''} readingOrder="2"/></xf>`).join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+ const dn=sheets.map((s,i)=>(s.titleRow?`<definedName name="_xlnm.Print_Titles" localSheetId="${i}">'${xx(s.name)}'!$${s.titleRow}:$${s.titleRow}</definedName>`:'')+(s.filter?`<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${xx(s.name)}'!${s.filter.replace(/([A-Z]+)(\d+)/g,'$$$1$$$2')}</definedName>`:'')).join('');
+ const wb=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView activeTab="0"/></bookViews><sheets>${sheets.map((s,i)=>`<sheet name="${xx(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets>${dn?`<definedNames>${dn}</definedNames>`:''}<calcPr fullCalcOnLoad="1"/></workbook>`;
+ const z=new JSZ();
+ z.file('[Content_Types].xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheets.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`);
+ z.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+ z.file('xl/workbook.xml',wb);
+ z.file('xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`);
+ sheetXml.forEach((x,i)=>z.file('xl/worksheets/sheet'+(i+1)+'.xml',x));
+ z.file('xl/styles.xml',styles);
+ return z}
+/* جدول رسمي: ترويسة المؤسسة + عنوان + جدول + إجماليات + توقيعات */
+function xlTable(o){
+ const nc=o.cols.length,last=xcol(nc),rows=[],merges=[];
+ const full=(v,s,h)=>{rows.push({h,c:[[v,s]]});merges.push('A'+rows.length+':'+last+rows.length)};
+ full(o.org,{sz:16,b:1,c:'FFFFFF',fill:XC.navy},32);
+ full(o.sub,{sz:11,c:'F3E6C8',fill:XC.navy},22);
+ full(o.title,{sz:14,b:1,c:XC.navy,fill:XC.goldl,bd:'bottomgold'},32);
+ if(o.meta)full(o.meta,{sz:10,c:'55606E'},22);
+ rows.push({h:6,c:[]});
+ const hr=rows.length+1;
+ rows.push({h:38,c:o.cols.map(c=>[c.h,{sz:11,b:1,c:'FFFFFF',fill:XC.navy,wrap:1,bd:'thin',bc:'FFFFFF'}])});
+ const f1=hr+1,n=o.data.length,l=hr+n;
+ o.data.forEach((d,i)=>{const r=hr+1+i,z=i%2?XC.grey:'';
+  rows.push({h:o.rowh||22,c:o.cols.map(c=>{
+   const base={sz:11,bd:'thin',bc:XC.line,fill:z};
+   if(c.k==='#')return[i+1,{...base,nf:'int'}];
+   const v=c.get?c.get(d,i):d[c.k];
+   if(c.t==='n'){const num=v==null||v===''?null:+v;return[num,{...base,nf:'num'},c.fm?c.fm(r):undefined]}
+   const st=c.t==='c'?{...base}:{...base,h:'right',wrap:1};
+   if(c.color){const col=c.color(d);if(col)st.fill=col}
+   return[v==null?'':String(v),st]})})});
+ let tr=l;
+ if(o.totals!==false&&n){tr=l+1;const first=o.cols.findIndex(c=>c.tot);
+  if(first>0){const cells=o.cols.map((c,ci)=>{const st={sz:11,b:1,fill:XC.goldl,bd:'thin',bc:XC.line};
+   if(ci===0)return['الإجمالي',{...st,h:'center'}];
+   if(c.tot){const col=xcol(ci+1),sum=o.data.reduce((a,d,i)=>a+(+(c.get?c.get(d,i):d[c.k])||0),0);return[Math.round(sum*10000)/10000,{...st,nf:'num'},`SUM(${col}${f1}:${col}${l})`]}
+   return['',st]});
+   rows.push({h:26,c:cells});if(first>1)merges.push('A'+tr+':'+xcol(first)+tr)}}
+ if(o.note){rows.push({h:6,c:[]});rows.push({h:22,c:[[o.note,{sz:10,c:'55606E',h:'right',wrap:1}]]});merges.push('A'+rows.length+':'+last+rows.length)}
+ if(o.sign&&o.sign.length){rows.push({h:14,c:[]});rows.push({h:14,c:[]});
+  const k=o.sign.length,seg=Math.max(1,Math.floor(nc/k)),t=[],ln=[];
+  o.sign.forEach((s,i)=>{const a=i*seg+1,b=i===k-1?nc:(i+1)*seg;for(let c=1;c<=nc;c++){if(c===a){t[c-1]=[s,{sz:11,b:1,c:XC.navy}];ln[c-1]=['الاسم: ..................................',{sz:10,c:'55606E'}]}else if(c>a&&c<=b){t[c-1]=['',{}];ln[c-1]=['',{}]}}});
+  for(let c=0;c<nc;c++){if(!t[c])t[c]=['',{}];if(!ln[c])ln[c]=['',{}]}
+  const r1=rows.length+1;rows.push({h:22,c:t});rows.push({h:22,c:ln});const r3=rows.length+1;rows.push({h:22,c:ln.map(x=>x[0]?['التوقيع: ..................................',x[1]]:x)});
+  o.sign.forEach((s,i)=>{const a=i*seg+1,b=i===k-1?nc:(i+1)*seg;if(b>a)[r1,r1+1,r3].forEach(rr=>merges.push(xcol(a)+rr+':'+xcol(b)+rr))})}
+ return{name:o.name,widths:o.cols.map(c=>c.w||14),rows,merges,freeze:hr,titleRow:hr,filter:n?`A${hr}:${last}${l}`:'',landscape:o.landscape!==false}}
+
+const XORG='مؤسسة عبدالمحسن علي السهلي - حائل',XSUB='مشروع صيانة وتشغيل أفواج الحرس الوطني بحائل';
+async function xlSend(name,sheets){try{await loadZip();const z=xlsxBuild(JSZip,sheets),blob=await z.generateAsync({type:'blob',compression:'DEFLATE',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});showFile(name+'.xlsx',blob)}catch(e){console.error(e);toast('تعذّر إنشاء الملف')}}
+const xlSign=['إعداد: المحاسب','مراجعة: الموارد البشرية','اعتماد: مدير المشروع'];
+function xlSaudi(ym){const L=S.emps.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar')),tot=L.reduce((a,e)=>a+(+S.pay[e.id]||0),0);
+ return xlTable({name:'السعوديون',org:XORG,sub:XSUB,title:'كشف رواتب السعوديين عن شهر '+xmName(ym),meta:'عدد الموظفين: '+L.length+'   |   إجمالي الرواتب: '+wm(tot)+' ر.س',
+  cols:[{h:'م',k:'#',w:6},{h:'الاسم',k:'name',w:32},{h:'الوظيفة',k:'job',w:22},{h:'الموقع / المشروع',k:'site',w:22},{h:'رقم الهوية',k:'nid',t:'c',w:16},{h:'الراتب الشهري (ر.س)',k:'sal',t:'n',w:17,tot:1},{h:'الخصومات (ر.س)',k:'ded',t:'n',w:15,tot:1},{h:'صافي الراتب (ر.س)',k:'net',t:'n',w:17,tot:1,get:d=>d.sal-(d.ded||0),fm:r=>`F${r}-G${r}`},{h:'التوقيع',k:'sig',t:'c',w:20}],
+  data:L.map(e=>({name:e.name,job:e.job||'',site:e.site||'',nid:e.nid||'',sal:+S.pay[e.id]||0})),sign:xlSign,note:'ملاحظة: تُدخل الخصومات يدوياً ويُحسب صافي الراتب تلقائياً.'})}
+function xlForeign(ym){const c=S.wk.find(m=>m.ym===ym);if(!c)return null;const num=['salary','ab','oth','loan','ded','net','ot','total'],hd=['الراتب','غياب / خصم','ق. غ / أخ','سلف','مجموع الخصومات','صافي الراتب','الأجر الإضافي','الإجمالي (ينزل له)'];
+ return xlTable({name:'العمال والفنيون',org:XORG,sub:XSUB,title:'كشف رواتب والأجر الإضافي للعمال والفنيين (غير السعوديين) عن شهر '+xmName(ym),meta:'عدد العمال والفنيين: '+c.rows.length+'   |   إجمالي ما ينزل لهم: '+wm(c.rows.reduce((a,r)=>a+r.total,0))+' ر.س',
+  cols:[{h:'م',k:'#',w:5},{h:'الاسم',k:'name',w:28},{h:'المهنة',k:'job',w:20},{h:'رقم الإقامة',k:'iqama',t:'c',w:15},...num.map((k,i)=>({h:hd[i],k,t:'n',w:13,tot:1})),{h:'التوقيع',k:'sig',t:'c',w:16}],
+  data:c.rows,sign:['إعداد: المحاسب','اعتماد: مدير المشروع']})}
+function xlData(){const L=S.emps.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar'));
+ return xlTable({name:'بيانات الموظفين',org:XORG,sub:XSUB,title:'بيانات الموظفين',meta:'عدد الموظفين: '+L.length+'   |   بتاريخ: '+fd(T()),totals:false,
+  cols:[{h:'م',k:'#',w:5},{h:'الاسم',k:'name',w:30},{h:'الوظيفة',k:'job',w:20},{h:'الموقع / المشروع',k:'site',w:20},{h:'الجوال',k:'phone',t:'c',w:15},{h:'رقم الهوية',k:'nid',t:'c',w:15},{h:'تاريخ الميلاد',k:'birth',t:'c',w:14,get:d=>d.birth?fd(d.birth):''},{h:'تاريخ التعيين',k:'hire',t:'c',w:14,get:d=>d.hire?fd(d.hire):''},...DOCS.map(x=>({h:'انتهاء '+x[1],k:x[0],t:'c',w:16,get:d=>d[x[0]]?fd(d[x[0]]):''})),{h:'رصيد الإجازة المتبقي',k:'bal',t:'c',w:14,get:d=>Math.max(0,(d.ent||21)-used(d.id))}],
+  data:L})}
+function xlLeaves(){const L=S.leaves.slice().sort((a,b)=>String(a.from).localeCompare(String(b.from))),cnt=s=>L.filter(l=>l.status===s).length,days=L.filter(l=>l.status==='approved').reduce((a,l)=>a+(+l.days||0),0),yr=T().slice(0,4),E=S.emps.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar'));
+ const s1=xlTable({name:'سجل الإجازات',org:XORG,sub:XSUB,title:'سجل طلبات الإجازات',meta:'إجمالي الطلبات: '+L.length+'   |   مقبولة: '+cnt('approved')+'   |   مرفوضة: '+cnt('rejected')+'   |   بانتظار القرار: '+cnt('pending')+'   |   أيام الإجازات المقبولة: '+days,
+  cols:[{h:'م',k:'#',w:5},{h:'اسم الموظف',k:'empName',w:30},{h:'نوع الإجازة',k:'type',t:'c',w:14},{h:'من تاريخ',k:'from',t:'c',w:14,get:d=>fd(d.from)},{h:'إلى تاريخ',k:'to',t:'c',w:14,get:d=>fd(d.to)},{h:'عدد الأيام',k:'days',t:'c',w:10},{h:'الحالة',k:'st',t:'c',w:14,get:d=>ST[d.status]?ST[d.status][0]:d.status,color:d=>({approved:XC.green,rejected:XC.red,pending:XC.amber})[d.status]},{h:'السبب',k:'reason',w:28},{h:'ملاحظة القرار',k:'note',w:28}],
+  data:L,totals:false,sign:['إعداد: الموارد البشرية','اعتماد: مدير المشروع']});
+ const s2=xlTable({name:'أرصدة الإجازات',org:XORG,sub:XSUB,title:'أرصدة الإجازات السنوية لعام '+yr+'م',meta:'عدد الموظفين: '+E.length,
+  cols:[{h:'م',k:'#',w:5},{h:'اسم الموظف',k:'name',w:32},{h:'الوظيفة',k:'job',w:22},{h:'الرصيد السنوي (يوم)',k:'ent',t:'n',w:18,tot:1},{h:'المستخدم (سنوية)',k:'used',t:'n',w:18,tot:1},{h:'المتبقي (يوم)',k:'rem',t:'n',w:16,tot:1,get:d=>Math.max(0,d.ent-d.used),fm:r=>`MAX(0,D${r}-E${r})`}],
+  data:E.map(e=>({name:e.name,job:e.job||'',ent:+(e.ent||21),used:used(e.id)})),sign:['إعداد: الموارد البشرية','اعتماد: مدير المشروع'],landscape:false});
+ return[s1,s2]}
+Object.assign(A,{
+ xe:()=>{const ym=(S.wk[0]&&S.wk[0].ym)||T().slice(0,7);sheet(`<div class="row"><b style="font-size:18px">تصدير كشف الرواتب</b><button class="btn l s" data-a="close">إغلاق</button></div><p class="mut">ملف Excel رسمي: ورقة رواتب السعوديين، وورقة العمال والفنيين (غير السعوديين)، وورقة بيانات الموظفين.</p><label>الشهر</label><input id="xe_m" type="month" value="${ym}"><button class="btn" style="width:100%" data-a="xego">تحميل الملف</button>`)},
+ xego:async()=>{const ym=$('#xe_m').value;if(!/^\d{4}-\d{2}$/.test(ym))return toast('اختر الشهر');const f=xlForeign(ym),sh=[xlSaudi(ym)];if(f)sh.push(f);sh.push(xlData());A.close();await xlSend('كشف رواتب شهر '+ym,sh);if(!f)toast('ما فيه كشف للعمال والفنيين لهذا الشهر، استورده من قسم العمال')},
+ wkxl:async()=>{const c=wkCur();if(!c)return;await xlSend('كشف رواتب العمال والفنيين '+c.ym,[xlForeign(c.ym)])},
+ xl:async()=>{await xlSend('سجل الإجازات '+T(),xlLeaves())}
+});
 OneSignalDeferred.push(function(OS){try{S.pushOn=OS.User.PushSubscription.optedIn;OS.User.PushSubscription.addEventListener('change',e=>{S.pushOn=e.current.optedIn;if(S.me)render()})}catch(e){}});
 document.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a||!A[a.dataset.a])return;if(a.tagName==='A')e.preventDefault();if(a.dataset.a==='emp'&&e.target.closest('button'))return;A[a.dataset.a](a.dataset.i,a)});
 document.addEventListener('input',e=>{if(e.target.id==='sq'){S.q=e.target.value;render()}});
