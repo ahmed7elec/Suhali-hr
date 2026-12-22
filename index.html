@@ -78,7 +78,7 @@ const fd=d=>d?d.split('-').reverse().join('/'):'—',nf=n=>Number(n||0).toLocale
 const dd=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5)+1;
 const TYPES=['سنوية','مرضية','اضطرارية','بدون راتب'],ST={pending:['بانتظار القرار','b-wait'],approved:['مقبولة','b-ok'],rejected:['مرفوضة','b-bad']};
 const SEED=["أحمد عبدالرحمن سعد الهريش", "خالد ماجد عياش الرشيدي", "يوسف سالم رشيد السلوه", "عبدالسلام مونس سند الشمري", "مناع نشمي مناع الرشيدي", "علي صالح الجميعه", "سعود عليان اللقماني", "عبدالله عبدالعزيز الدايود", "عبدالكريم مرزوق حمود الرشيدي", "إبراهيم مفرح الرشيدي", "سعود أحمد سعود الصعيدي", "عبدالله عبدالرحمن المشوح"];
-let db,auth;const S={tab:'home',faults:[],fs:'',fsel:{},fq:{st:'all',ty:'',lo:'',pd:'all'},emps:[],pay:{},leaves:[],users:[],apprs:[],anns:[],viols:[],site:'',unsub:[],f:'pending',q:''};
+let db,auth;const S={tab:'home',faults:[],ev:'e',wk:[],wkm:'',wq:'',wj:'',fs:'',fsel:{},fq:{st:'all',ty:'',lo:'',pd:'all'},emps:[],pay:{},leaves:[],users:[],apprs:[],anns:[],viols:[],site:'',unsub:[],f:'pending',q:''};
 const T=()=>ymd(new Date());const DOCS=[['d_id','الهوية / الإقامة'],['d_lic','رخصة القيادة'],['d_con','العقد'],['d_cer','الشهادة المهنية']];
 const daysTo=d=>Math.round((new Date(d)-new Date(T()))/864e5);
 const expiring=()=>{const o=[];S.emps.forEach(e=>DOCS.forEach(([k,n])=>{if(e[k]){const x=daysTo(e[k]);if(x<=60)o.push({e,n,d:e[k],x})}}));return o.sort((a,b)=>a.x-b.x)};
@@ -111,7 +111,7 @@ function loginView(reg){$('#app').innerHTML=`<div class="login"><div style="text
 const errs={'auth/invalid-credential':'البريد أو كلمة المرور غير صحيحة','auth/email-already-in-use':'البريد مسجل مسبقاً','auth/weak-password':'كلمة المرور أقصر من ٦ أحرف','auth/invalid-email':'البريد غير صالح','auth/network-request-failed':'لا يوجد اتصال بالإنترنت'};
 
 async function boot(u){
- S.faults=[];S.fsel={};
+ S.faults=[];S.fsel={};S.wk=[];
  $('#app').innerHTML=shell('<p class="mut" style="text-align:center;margin-top:40px">جارٍ التحميل…</p>');
  try{
  const ow=await db.doc('settings/owner').get();
@@ -123,7 +123,7 @@ async function boot(u){
  const sub=(q,k,f)=>S.unsub.push(q.onSnapshot(s=>{S[k]=f(s);render()},e=>console.error(e)));
  if(S.ap){const m=s=>s.docs.map(d=>({id:d.id,...d.data()}));
   sub(db.collection('employees'),'emps',m);sub(db.collection('payroll'),'pay',s=>Object.fromEntries(s.docs.map(d=>[d.id,d.data().salary])));
-  sub(db.collection('leaves'),'leaves',s=>m(s).sort((a,b)=>(b.from||'').localeCompare(a.from||'')));sub(db.collection('users'),'users',m);sub(db.collection('approvers'),'apprs',m);sub(db.collection('announcements'),'anns',s=>m(s).sort((a,b)=>(b.t||0)-(a.t||0)));sub(db.collection('violations'),'viols',s=>m(s).sort((a,b)=>(b.t||0)-(a.t||0)));sub(db.collection('faults'),'faults',s=>m(s).sort((a,b)=>(b.t||0)-(a.t||0)))}
+  sub(db.collection('leaves'),'leaves',s=>m(s).sort((a,b)=>(b.from||'').localeCompare(a.from||'')));sub(db.collection('users'),'users',m);sub(db.collection('approvers'),'apprs',m);sub(db.collection('announcements'),'anns',s=>m(s).sort((a,b)=>(b.t||0)-(a.t||0)));sub(db.collection('violations'),'viols',s=>m(s).sort((a,b)=>(b.t||0)-(a.t||0)));sub(db.collection('faults'),'faults',s=>m(s).sort((a,b)=>(b.t||0)-(a.t||0)));sub(db.collection('payroll').where('kind','==','wk'),'wk',s=>m(s).sort((a,b)=>(b.ym||'').localeCompare(a.ym||'')))}
  else{S.unsub.push(db.collection('faults').where('uid','==',u.uid).onSnapshot(s=>{S.faults=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.t||0)-(a.t||0));render()},e=>console.error(e)));S.unsub.push(db.collection('announcements').onSnapshot(s=>{S.anns=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.t||0)-(a.t||0));render()}));S.unsub.push(db.doc('users/'+u.uid).onSnapshot(s=>{S.me=s.data();const id=S.me.empId;
    if(id&&S.myid!==id){S.myid=id;S.unsub.push(db.doc('employees/'+id).onSnapshot(e=>{S.emps=e.exists?[{id:e.id,...e.data()}]:[];render()}));
    S.unsub.push(db.collection('leaves').where('empId','==',id).onSnapshot(l=>{S.leaves=l.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.from.localeCompare(a.from));render()}))}render()}))}
@@ -138,8 +138,8 @@ function render(){
   body={home:vHome,emps:vEmps,leaves:vLeaves,rep:vRep,acc:vAcc,ann:vAnn}[S.tab]()}
  else{tabs=[['mine','طلباتي'],['new','طلب جديد'],['flt','الأعطال'],['info','بياناتي'],['ann',unread&&S.tab!=='ann'?'التعميمات ●':'التعميمات']];body={mine:vMine,new:vNew,flt:vFlt,info:vInfo,ann:vAnn}[S.tab]()}
  if(!S.ap&&S.tab==='ann')try{localStorage.setItem('annSeen',Date.now())}catch(e){}
- const fab=S.ap&&S.tab==='emps'?'<button class="fab" data-a="addEmp">+</button>':'';
- const ae=document.activeElement,keep=ae&&(ae.id==='sq'||ae.id==='fsq')?ae.id:'';
+ const fab=S.ap&&S.tab==='emps'&&S.ev!=='w'?'<button class="fab" data-a="addEmp">+</button>':'';
+ const ae=document.activeElement,keep=ae&&(ae.id==='sq'||ae.id==='fsq'||ae.id==='wsq')?ae.id:'';
  $('#app').innerHTML=shell(body+fab,`<nav class="${tabs.length>5?'n6':''}">${tabs.map(t=>`<button class="${S.tab===t[0]?'on':''}" data-a="tab" data-i="${t[0]}">${t[1]}</button>`).join('')}</nav>`);
  if(keep){const q=$('#'+keep);if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
 }
@@ -153,7 +153,7 @@ function vHome(){
  <h3>طلبات بانتظار القرار</h3>${pend.map(l=>lcard(l,1)).join('')||'<div class="card mut">لا توجد طلبات معلقة</div>'}
  ${fHome()}${expBlock()}<h3>في إجازة الآن</h3>${now.map(e=>{const l=onLeave(e.id);return`<div class="card row"><b>${esc(e.name)}</b><span class="mut">يعود بعد ${fd(l.to)}</span></div>`}).join('')||'<div class="card mut">لا أحد في إجازة اليوم</div>'}
  <h3>أعياد ميلاد خلال ٣٠ يوماً</h3>${bds.map(x=>`<div class="card row"><b>${esc(x.e.name)}</b><span class="mut">${fd(x.e.birth)} · ${x.n?'بعد '+x.n+' يوم':'اليوم'}</span></div>`).join('')||'<div class="card mut">لا توجد أعياد ميلاد قريبة</div>'}${siteBlock()}`}
-function vEmps(){
+function vEmps0(){
  const q=S.q.trim(),L=S.emps.filter(e=>(!q||(e.name+(e.job||'')+(e.nid||'')+(e.phone||'')+(e.site||'')).includes(q))&&(!S.site||e.site===S.site)).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
  const sites=[...new Set(S.emps.map(e=>e.site).filter(Boolean))];
  return`<input id="sq" placeholder="بحث بالاسم أو الوظيفة أو الهوية أو الجوال أو الموقع" value="${esc(S.q)}">${sites.length?`<div class="chips"><button class="btn s ${!S.site?'':'l'}" data-a="site" data-i="">الكل</button>${sites.map(x=>`<button class="btn s ${S.site===x?'':'l'}" data-a="site" data-i="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''}${!S.emps.length?`<div class="card"><b>لا يوجد موظفون بعد</b><p class="mut">يمكنك تحميل الموظفين الـ١٢ الجاهزين ثم إضافة بقية العمالة يدوياً أو بالنسخ واللصق.</p><button class="btn" data-a="seed">تحميل الموظفين الـ١٢</button> <button class="btn l" data-a="bulk">إضافة جماعية</button></div>`:`<div class="mut" style="margin:0 2px 8px">${L.length} موظف · <a href="#" data-a="bulk">إضافة جماعية</a> · <a href="#" data-a="xe">تصدير Excel</a></div>`}
@@ -333,6 +333,53 @@ Object.assign(A,{
 });
 document.addEventListener('input',e=>{if(e.target.id==='fsq'){S.fs=e.target.value;render()}});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.fq){S.fq[t.dataset.fq]=t.value;render()}else if(t.id==='fl_loc')$('#fl_subw').style.display=FSUBLOC.includes(t.value)?'block':'none';else if(t.id==='fl_st')$('#fl_sk').style.display=t.value==='stuck'?'block':'none'});
+/* ===== العمال والفنيين ===== */
+const wnz=s=>String(s==null?'':s).replace(/[\u064B-\u0652\u0640\s]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');
+const wm=v=>(+v||0).toLocaleString('en-US',{maximumFractionDigits:2});
+const wr2=v=>Math.round((+v||0)*10000)/10000;
+async function parseWk(buf){
+ const z=await JSZip.loadAsync(buf),ss=[],sx=z.file('xl/sharedStrings.xml');
+ if(sx){const d=new DOMParser().parseFromString(await sx.async('string'),'application/xml');d.querySelectorAll('si').forEach(si=>ss.push([...si.querySelectorAll('t')].map(t=>t.textContent).join('')))}
+ const names=Object.keys(z.files).filter(n=>/^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
+ const col=l=>[...l].reduce((a,c)=>a*26+c.charCodeAt(0)-64,0);
+ for(const nm of names){
+  const d=new DOMParser().parseFromString(await z.file(nm).async('string'),'application/xml'),R={};
+  d.querySelectorAll('c').forEach(c=>{const ref=c.getAttribute('r')||'',m=ref.match(/^([A-Z]+)(\d+)$/);if(!m)return;const t=c.getAttribute('t'),v=c.querySelector('v'),is=c.querySelector('is');let val=null;
+   if(t==='s'&&v)val=ss[+v.textContent];else if((t==='str'||t==='e')&&v)val=v.textContent;else if(t==='inlineStr'&&is)val=[...is.querySelectorAll('t')].map(x=>x.textContent).join('');else if(t==='b'&&v)val=v.textContent==='1';else if(v&&v.textContent!=='')val=+v.textContent;
+   if(val===null||val==='')return;(R[+m[2]]=R[+m[2]]||{})[col(m[1])]=val});
+  const rows=Object.keys(R).map(Number).sort((a,b)=>a-b);
+  const hr=rows.find(r=>Object.values(R[r]).some(v=>wnz(v)==='الاسم'));
+  if(!hr)continue;
+  const M={};
+  [hr,hr+1].forEach(r=>Object.entries(R[r]||{}).forEach(([c,v])=>{const h=wnz(v);let k=null;
+   if(h==='الاسم')k='name';else if(h==='المهنه')k='job';else if(h.includes('الاقامه'))k='iqama';else if(h==='الراتب')k='salary';else if(h.includes('غياب'))k='ab';else if(h.includes('سلف'))k='loan';else if(h.includes('ق.غ')||h.includes('قغ'))k='oth';else if(h.includes('مجموع'))k='ded';else if(h.includes('+'))k='total';else if(h==='صافيالراتب')k='net';else if(h.includes('الاجرالاضافي'))k='ot';
+   if(k&&!(k in M))M[k]=+c}));
+  if(!M.name||!(M.total||M.net||M.salary))continue;
+  let title='';for(const r of rows){if(r>=hr)break;const f=Object.values(R[r])[0];if(typeof f==='string'&&f.length>8){title=f.replace(/\s+/g,' ').trim();break}}
+  const mt=title.match(/(\d{4})\s*[\/\-]\s*(\d{1,2})/),ym=mt?mt[1]+'-'+String(mt[2]).padStart(2,'0'):'',out=[];
+  const g=(r,k)=>M[k]?R[r][M[k]]:undefined;
+  for(const r of rows){if(r<=hr+1)continue;const name=g(r,'name');if(!name||typeof name!=='string')continue;if(/اجمالي|المجموع/.test(wnz(name)))break;
+   const sal=wr2(g(r,'salary')),net=g(r,'net')!==undefined?wr2(g(r,'net')):sal-wr2(g(r,'ded')),ot=wr2(g(r,'ot'));
+   out.push({n:out.length+1,name:name.trim(),job:String(g(r,'job')||'').trim(),iqama:String(g(r,'iqama')||'').trim(),salary:sal,ab:wr2(g(r,'ab')),oth:wr2(g(r,'oth')),loan:wr2(g(r,'loan')),ded:wr2(g(r,'ded')),net,ot,total:g(r,'total')!==undefined?wr2(g(r,'total')):wr2(net+ot)})}
+  return{title,ym,rows:out}}
+ return{title:'',ym:'',rows:[]}}
+const wkCur=()=>S.wk.find(m=>m.id===S.wkm)||S.wk[0];
+function vWk(){const cur=wkCur(),q=wnz(S.wq);
+ const imp=`<button class="btn" style="width:100%;margin-bottom:12px" data-a="wkimp">+ استيراد كشف الرواتب (Excel)</button>`;
+ if(!cur)return imp+'<div class="card mut">ما فيه كشف رواتب بعد. اضغط استيراد واختر ملف Excel الشهري للعمال والفنيين.</div>';
+ const R=cur.rows,jobs=[...new Set(R.map(r=>r.job).filter(Boolean))],L=R.filter(r=>(!q||wnz(r.name+' '+r.job+' '+r.iqama).includes(q))&&(!S.wj||r.job===S.wj)),sum=(a,k)=>a.reduce((x,r)=>x+(+r[k]||0),0);
+ return imp+`<select id="wkm" style="margin-bottom:8px">${S.wk.map(m=>`<option value="${m.id}" ${m.id===cur.id?'selected':''}>${m.ym||m.id}</option>`).join('')}</select><div class="grid"><div class="stat"><b>${R.length}</b><span>عدد العمال والفنيين</span></div><div class="stat"><b>${wm(sum(R,'total'))}</b><span>إجمالي ما ينزل لهم (ر.س)</span></div><div class="stat"><b>${wm(sum(R,'net'))}</b><span>صافي الرواتب</span></div><div class="stat"><b>${wm(sum(R,'ot'))}</b><span>الأجر الإضافي</span></div></div><input id="wsq" placeholder="ابحث بالاسم أو المهنة أو رقم الإقامة" value="${esc(S.wq)}" style="margin-top:12px"><select id="wj"><option value="">كل المهن</option>${jobs.map(j=>`<option ${S.wj===j?'selected':''}>${esc(j)}</option>`).join('')}</select><div class="row" style="margin:6px 2px 10px"><span class="mut">${L.length} من ${R.length}</span><span><a href="#" data-a="wkxl">تصدير Excel</a> · <a href="#" data-a="wkdel" data-i="${cur.id}" style="color:var(--bad)">حذف الشهر</a></span></div>`+L.map(r=>`<div class="card"><div class="row"><b>${esc(r.name)}</b><span class="sal">${wm(r.total)} ر.س</span></div><div class="mut">${esc(r.job)}${r.iqama?' · الإقامة: '+esc(r.iqama):''}</div><div class="mut" style="margin-top:6px">الراتب ${wm(r.salary)} · الخصومات ${wm(r.ded)} · الصافي ${wm(r.net)} · الإضافي ${wm(r.ot)}</div></div>`).join('')||'<div class="card mut">لا توجد نتائج</div>'}
+const segE=()=>`<div class="chips"><button class="btn s ${S.ev==='w'?'l':''}" data-a="evs" data-i="e">الموظفون</button><button class="btn s ${S.ev==='w'?'':'l'}" data-a="evs" data-i="w">العمال والفنيين</button></div>`;
+function vEmps(){return segE()+(S.ev==='w'?vWk():vEmps0())}
+Object.assign(A,{
+ evs:i=>{S.ev=i;render()},
+ wkimp:()=>{const inp=document.createElement('input');inp.type='file';inp.accept='.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';inp.style.display='none';document.body.append(inp);inp.onchange=async()=>{const f=inp.files[0];inp.remove();if(!f)return;try{toast('جارٍ قراءة الملف…');await loadZip();const r=await parseWk(await f.arrayBuffer());if(!r.rows.length)return toast('ما لقيت بيانات بالملف');S.wkp=r;const t=r.rows.reduce((a,x)=>a+x.total,0);sheet(`<div class="row"><b style="font-size:18px">استيراد كشف الرواتب</b><button class="btn l s" data-a="close">إلغاء</button></div><div class="card" style="margin-top:12px"><div class="mut">${esc(r.title||f.name)}</div><div class="row" style="margin-top:8px"><span>عدد العمال والفنيين</span><b>${r.rows.length}</b></div><div class="row"><span>إجمالي ما ينزل لهم</span><b>${wm(t)} ر.س</b></div></div><label>الشهر</label><input id="wk_m" type="month" value="${r.ym}"><p class="mut">إذا الشهر مستورد من قبل، يُستبدل بالجديد.</p><button class="btn" style="width:100%" data-a="wksave">حفظ</button>`)}catch(e){console.error(e);toast('تعذّر قراءة الملف، تأكد إنه Excel بصيغة xlsx')}};inp.click()},
+ wksave:async()=>{const ym=$('#wk_m').value,r=S.wkp;if(!r)return;if(!/^\d{4}-\d{2}$/.test(ym))return toast('اختر الشهر');const id='wk_'+ym;if(S.wk.some(m=>m.id===id)&&!confirm('كشف هذا الشهر موجود، تبي تستبدله؟'))return;try{await db.doc('payroll/'+id).set({kind:'wk',ym,title:r.title,rows:r.rows,t:Date.now(),by:S.me.name});S.wkm=id;A.close();toast('تم حفظ الكشف')}catch(e){console.error(e);toast('تعذّر الحفظ')}},
+ wkdel:i=>{if(!confirm('حذف كشف هذا الشهر نهائياً؟'))return;db.doc('payroll/'+i).delete().then(()=>{S.wkm='';toast('تم الحذف')}).catch(()=>toast('تعذّر الحذف'))},
+ wkxl:()=>{const c=wkCur();if(!c)return;dl('رواتب العمال والفنيين '+(c.ym||''),[['م','الاسم','المهنة','رقم الإقامة','الراتب','غياب/خصم','ق.غ/اخ','سلف','مجموع الخصومات','صافي الراتب','الأجر الإضافي','الإجمالي (ينزل له)'],...c.rows.map(r=>[r.n,r.name,r.job,r.iqama,r.salary,r.ab,r.oth,r.loan,r.ded,r.net,r.ot,r.total])])}
+});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='wkm'){S.wkm=t.value;render()}else if(t.id==='wj'){S.wj=t.value;render()}});
+document.addEventListener('input',e=>{if(e.target.id==='wsq'){S.wq=e.target.value;render()}});
 OneSignalDeferred.push(function(OS){try{S.pushOn=OS.User.PushSubscription.optedIn;OS.User.PushSubscription.addEventListener('change',e=>{S.pushOn=e.current.optedIn;if(S.me)render()})}catch(e){}});
 document.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a||!A[a.dataset.a])return;if(a.tagName==='A')e.preventDefault();if(a.dataset.a==='emp'&&e.target.closest('button'))return;A[a.dataset.a](a.dataset.i,a)});
 document.addEventListener('input',e=>{if(e.target.id==='sq'){S.q=e.target.value;render()}});
