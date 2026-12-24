@@ -50,6 +50,7 @@ label{font-size:13px;color:var(--mut)}
 input[type=checkbox]{width:20px;height:20px;margin:0;padding:0;flex:none}
 .n6 button{font-size:11.5px}
 button:disabled{opacity:.5}
+.tm{font-variant-numeric:tabular-nums;font-weight:700;font-size:19px;margin:8px 0 2px;color:var(--ok)}.tm.warn{color:var(--warn)}.tm.late{color:var(--bad)}.tm.ok{color:var(--ok)}
 .copy{text-align:center;color:var(--mut);font-size:12px;margin:22px 0 4px;line-height:1.7}
 #off{display:none;background:var(--warn);color:#fff;text-align:center;font-size:13px;padding:3px}
 </style>
@@ -78,7 +79,7 @@ const fd=d=>d?d.split('-').reverse().join('/'):'—',nf=n=>Number(n||0).toLocale
 const dd=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5)+1;
 const TYPES=['سنوية','مرضية','اضطرارية','بدون راتب'],ST={pending:['بانتظار القرار','b-wait'],approved:['مقبولة','b-ok'],rejected:['مرفوضة','b-bad']};
 const SEED=["أحمد عبدالرحمن سعد الهريش", "خالد ماجد عياش الرشيدي", "يوسف سالم رشيد السلوه", "عبدالسلام مونس سند الشمري", "مناع نشمي مناع الرشيدي", "علي صالح الجميعه", "سعود عليان اللقماني", "عبدالله عبدالعزيز الدايود", "عبدالكريم مرزوق حمود الرشيدي", "إبراهيم مفرح الرشيدي", "سعود أحمد سعود الصعيدي", "عبدالله عبدالرحمن المشوح"];
-let db,auth;const S={tab:'home',faults:[],ev:'e',wk:[],wkm:'',wq:'',wj:'',fs:'',fsel:{},fq:{st:'all',ty:'',lo:'',pd:'all'},emps:[],pay:{},leaves:[],users:[],apprs:[],anns:[],viols:[],site:'',unsub:[],f:'pending',q:''};
+let db,auth;const S={tab:'home',faults:[],tasks:[],tf:'open',te:'',ev:'e',wk:[],wkm:'',wq:'',wj:'',fs:'',fsel:{},fq:{st:'all',ty:'',lo:'',pd:'all'},emps:[],pay:{},leaves:[],users:[],apprs:[],anns:[],viols:[],site:'',unsub:[],f:'pending',q:''};
 const T=()=>ymd(new Date());const DOCS=[['d_id','الهوية / الإقامة'],['d_lic','رخصة القيادة'],['d_con','العقد'],['d_cer','الشهادة المهنية']];
 const daysTo=d=>Math.round((new Date(d)-new Date(T()))/864e5);
 const expiring=()=>{const o=[];S.emps.forEach(e=>DOCS.forEach(([k,n])=>{if(e[k]){const x=daysTo(e[k]);if(x<=60)o.push({e,n,d:e[k],x})}}));return o.sort((a,b)=>a.x-b.x)};
@@ -111,7 +112,7 @@ function loginView(reg){$('#app').innerHTML=`<div class="login"><div style="text
 const errs={'auth/invalid-credential':'البريد أو كلمة المرور غير صحيحة','auth/email-already-in-use':'البريد مسجل مسبقاً','auth/weak-password':'كلمة المرور أقصر من ٦ أحرف','auth/invalid-email':'البريد غير صالح','auth/network-request-failed':'لا يوجد اتصال بالإنترنت'};
 
 async function boot(u){
- S.faults=[];S.fsel={};S.wk=[];
+ S.faults=[];S.fsel={};S.wk=[];S.tasks=[];
  $('#app').innerHTML=shell('<p class="mut" style="text-align:center;margin-top:40px">جارٍ التحميل…</p>');
  try{
  const ow=await db.doc('settings/owner').get();
@@ -123,9 +124,10 @@ async function boot(u){
  const sub=(q,k,f)=>S.unsub.push(q.onSnapshot(s=>{S[k]=f(s);render()},e=>console.error(e)));
  if(S.ap){const m=s=>s.docs.map(d=>({id:d.id,...d.data()}));
   sub(db.collection('employees'),'emps',m);sub(db.collection('payroll'),'pay',s=>Object.fromEntries(s.docs.map(d=>[d.id,d.data().salary])));
-  sub(db.collection('leaves'),'leaves',s=>m(s).sort((a,b)=>(b.from||'').localeCompare(a.from||'')));sub(db.collection('users'),'users',m);sub(db.collection('approvers'),'apprs',m);sub(db.collection('announcements'),'anns',s=>m(s).sort((a,b)=>(b.t||0)-(a.t||0)));sub(db.collection('violations'),'viols',s=>m(s).sort((a,b)=>(b.t||0)-(a.t||0)));sub(db.collection('faults'),'faults',s=>m(s).sort((a,b)=>(b.t||0)-(a.t||0)));sub(db.collection('payroll').where('kind','==','wk'),'wk',s=>m(s).sort((a,b)=>(b.ym||'').localeCompare(a.ym||'')))}
+  sub(db.collection('leaves'),'leaves',s=>m(s).sort((a,b)=>(b.from||'').localeCompare(a.from||'')));sub(db.collection('users'),'users',m);sub(db.collection('approvers'),'apprs',m);sub(db.collection('announcements'),'anns',s=>m(s).sort((a,b)=>(b.t||0)-(a.t||0)));sub(db.collection('violations'),'viols',s=>m(s).sort((a,b)=>(b.t||0)-(a.t||0)));sub(db.collection('faults'),'faults',s=>m(s).sort((a,b)=>(b.t||0)-(a.t||0)));sub(db.collection('tasks'),'tasks',s=>m(s).sort((a,b)=>(+a.dueAt||0)-(+b.dueAt||0)));sub(db.collection('payroll').where('kind','==','wk'),'wk',s=>m(s).sort((a,b)=>(b.ym||'').localeCompare(a.ym||'')))}
  else{S.unsub.push(db.collection('faults').where('uid','==',u.uid).onSnapshot(s=>{S.faults=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.t||0)-(a.t||0));render()},e=>console.error(e)));S.unsub.push(db.collection('announcements').onSnapshot(s=>{S.anns=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.t||0)-(a.t||0));render()}));S.unsub.push(db.doc('users/'+u.uid).onSnapshot(s=>{S.me=s.data();const id=S.me.empId;
    if(id&&S.myid!==id){S.myid=id;S.unsub.push(db.doc('employees/'+id).onSnapshot(e=>{S.emps=e.exists?[{id:e.id,...e.data()}]:[];render()}));
+   S.unsub.push(db.collection('tasks').where('empId','==',id).onSnapshot(t=>{S.tasks=t.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(+a.dueAt||0)-(+b.dueAt||0));render()},e=>console.error(e)));
    S.unsub.push(db.collection('leaves').where('empId','==',id).onSnapshot(l=>{S.leaves=l.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.from.localeCompare(a.from));render()}))}render()}))}
  render();
  }catch(e){console.error(e);$('#app').innerHTML=shell(`<div class="card"><b>تعذّر التحميل</b><p class="mut">${esc(e.code||e.message)}<br>تأكد من نشر قواعد الأمان (firestore.rules) ومن الاتصال بالإنترنت.</p></div>`)}
@@ -134,9 +136,9 @@ async function boot(u){
 function render(){
  if(!auth.currentUser||!S.me)return;
  let tabs,body;let seen=0;try{seen=+localStorage.getItem('annSeen')||0}catch(e){}const unread=S.anns.filter(a=>(a.t||0)>seen).length;
- if(S.ap){const nu=S.faults.filter(f=>!f.seen).length;tabs=[['home','الرئيسية'],['emps','الموظفون'],['leaves','الإجازات'],['rep',nu&&S.tab!=='rep'?'الأعطال ●':'الأعطال'],['ann','التعميمات']];if(S.owner)tabs.push(['acc','الصلاحيات']);
-  body={home:vHome,emps:vEmps,leaves:vLeaves,rep:vRep,acc:vAcc,ann:vAnn}[S.tab]()}
- else{tabs=[['mine','طلباتي'],['new','طلب جديد'],['flt','الأعطال'],['info','بياناتي'],['ann',unread&&S.tab!=='ann'?'التعميمات ●':'التعميمات']];body={mine:vMine,new:vNew,flt:vFlt,info:vInfo,ann:vAnn}[S.tab]()}
+ if(S.ap){const nu=S.faults.filter(f=>!f.seen).length;tabs=[['home','الرئيسية'],['emps','الموظفون'],['leaves','الإجازات'],['rep',nu&&S.tab!=='rep'?'الأعطال ●':'الأعطال'],['ann','التعميمات']];if(S.owner)tabs.push(['acc','الصلاحيات']);tabs.push(['tasks','المهام'+(S.tasks.some(tkLate)&&S.tab!=='tasks'?' ●':'')]);
+  body={home:vHome,emps:vEmps,leaves:vLeaves,rep:vRep,acc:vAcc,ann:vAnn,tasks:vTasks}[S.tab]()}
+ else{tabs=[['mine','طلباتي'],['new','طلب جديد'],['flt','الأعطال'],['info','بياناتي'],['ann',unread&&S.tab!=='ann'?'التعميمات ●':'التعميمات'],['tasks','مهامي'+(S.tasks.filter(t=>t.status!=='done').length?' ('+S.tasks.filter(t=>t.status!=='done').length+')':'')]];body={mine:vMine,new:vNew,flt:vFlt,info:vInfo,ann:vAnn,tasks:vTasks}[S.tab]()}
  if(!S.ap&&S.tab==='ann')try{localStorage.setItem('annSeen',Date.now())}catch(e){}
  const fab=S.ap&&S.tab==='emps'&&S.ev!=='w'?'<button class="fab" data-a="addEmp">+</button>':'';
  const ae=document.activeElement,keep=ae&&(ae.id==='sq'||ae.id==='fsq'||ae.id==='wsq')?ae.id:'';
@@ -154,7 +156,7 @@ function vHome(){
  const bds=S.emps.map(e=>({e,n:bdIn(e.birth)})).filter(x=>x.n!==null&&x.n<=30).sort((a,b)=>a.n-b.n);
  return`${pushCard()}<div class="grid"><div class="stat"><b>${S.emps.length}</b><span>إجمالي الموظفين</span></div><div class="stat"><b>${now.length}</b><span>في إجازة الآن</span></div><div class="stat"><b>${pend.length}</b><span>طلبات بانتظار القرار</span></div><div class="stat"><b style="font-size:20px;padding-top:5px">${nf(tot)}</b><span>إجمالي الرواتب الشهرية (ر.س)</span></div></div>
  <h3>طلبات بانتظار القرار</h3>${pend.map(l=>lcard(l,1)).join('')||'<div class="card mut">لا توجد طلبات معلقة</div>'}
- ${fHome()}${expBlock()}<h3>في إجازة الآن</h3>${now.map(e=>{const l=onLeave(e.id);return`<div class="card row"><b>${esc(e.name)}</b><span class="mut">يعود بعد ${fd(l.to)}</span></div>`}).join('')||'<div class="card mut">لا أحد في إجازة اليوم</div>'}
+ ${fHome()}${tHome()}${expBlock()}<h3>في إجازة الآن</h3>${now.map(e=>{const l=onLeave(e.id);return`<div class="card row"><b>${esc(e.name)}</b><span class="mut">يعود بعد ${fd(l.to)}</span></div>`}).join('')||'<div class="card mut">لا أحد في إجازة اليوم</div>'}
  <h3>أعياد ميلاد خلال ٣٠ يوماً</h3>${bds.map(x=>`<div class="card row"><b>${esc(x.e.name)}</b><span class="mut">${fd(x.e.birth)} · ${x.n?'بعد '+x.n+' يوم':'اليوم'}</span></div>`).join('')||'<div class="card mut">لا توجد أعياد ميلاد قريبة</div>'}${siteBlock()}`}
 function vEmps0(){
  const q=S.q.trim(),L=S.emps.filter(e=>(!q||(e.name+(e.job||'')+(e.nid||'')+(e.phone||'')+(e.site||'')).includes(q))&&(!S.site||e.site===S.site)).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
@@ -543,6 +545,39 @@ Object.assign(A,{
   try{await db.collection('leaves').add(x);A.close();S.f='all';toast('تم رفع الإجازة')}catch(err){console.error(err);toast('تعذّر رفع الإجازة، حدّث قواعد Firebase')}}
 });
 document.addEventListener('input',e=>{if(e.target.id==='ln_f'||e.target.id==='ln_l')A.lnd()});
+/* ===== المهام المسندة ===== */
+const TKS={new:['جديدة','b-wait'],progress:['قيد التنفيذ','b-leave'],done:['منجزة','b-ok']};
+const TKD=[['1','ساعة',36e5],['3','٣ ساعات',108e5],['6','٦ ساعات',216e5],['12','١٢ ساعة',432e5],['24','يوم',864e5],['72','٣ أيام',2592e5],['168','أسبوع',6048e5]];
+const tmFmt=ms=>{const a=Math.abs(ms),d=Math.floor(a/864e5),h=Math.floor(a%864e5/36e5),m=Math.floor(a%36e5/6e4),s=Math.floor(a%6e4/1e3),p=n=>String(n).padStart(2,'0');return(d?d+' يوم ':'')+p(h)+':'+p(m)+':'+p(s)};
+const tmInfo=t=>{const due=+t.dueAt||0;if(t.status==='done'){const dn=+t.doneAt||due,diff=due-dn;return diff>=0?['أُنجزت قبل الموعد بـ '+tmFmt(diff),'tm ok']:['أُنجزت متأخرة '+tmFmt(-diff),'tm late']}const left=due-Date.now();return left>=0?['المتبقي '+tmFmt(left),'tm'+(left<36e5?' warn':'')]:['متأخرة '+tmFmt(-left),'tm late']};
+const dtFmt=ms=>{if(!ms)return'—';const d=new Date(ms),p=n=>String(n).padStart(2,'0');return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()+' · '+p(d.getHours())+':'+p(d.getMinutes())};
+const tkLate=t=>t.status!=='done'&&(+t.dueAt||0)<Date.now();
+function tmTick(){document.querySelectorAll('.tm[data-id]').forEach(el=>{const t=S.tasks.find(x=>x.id===el.dataset.id);if(!t)return;const i=tmInfo(t);if(el.textContent!==i[0])el.textContent=i[0];if(el.className!==i[1])el.className=i[1]})}
+setInterval(tmTick,1000);
+const tcard=t=>{const st=TKS[t.status||'new']||TKS.new,i=tmInfo(t),ap=S.ap,ph=ap?empPh(t.empId):'';
+ const btn=ap?`${ph?callBtn(ph):''}${ph?`<button class="btn l s" data-a="tkwa" data-i="${t.id}">واتساب</button>`:''}${t.status!=='done'?`<button class="btn l s" data-a="tkext" data-i="${t.id}|36e5">+ ساعة</button><button class="btn l s" data-a="tkext" data-i="${t.id}|864e5">+ يوم</button><button class="btn g s" data-a="tkdone" data-i="${t.id}">تم الإنجاز</button>`:`<button class="btn l s" data-a="tkreopen" data-i="${t.id}">إعادة فتح</button>`}<button class="btn r s" data-a="tkdel" data-i="${t.id}">حذف</button>`:(t.status==='done'?'':`${t.status!=='progress'?`<button class="btn l s" data-a="tkstart" data-i="${t.id}">بدأت العمل</button>`:''}<button class="btn g s" data-a="tkdone" data-i="${t.id}">تم الإنجاز</button>`);
+ return`<div class="card" ${tkLate(t)?'style="border-inline-start:4px solid var(--bad)"':''}><div class="row"><b>${esc(t.title)}</b><span class="badge ${st[1]}">${st[0]}</span></div><div class="mut" style="margin-top:2px">${ap?'إلى: '+esc(t.empName)+' · ':''}من: ${esc(t.by||'')} · ${dtFmt(t.createdAt)}</div>${t.desc?`<div style="margin-top:8px;white-space:pre-wrap">${esc(t.desc)}</div>`:''}<div class="${i[1]}" data-id="${t.id}">${i[0]}</div><div class="mut">الموعد: ${dtFmt(t.dueAt)}</div>${t.empNote?`<div class="mut" style="margin-top:6px">ملاحظة الموظف: ${esc(t.empNote)}</div>`:''}<div class="row" style="margin-top:10px;justify-content:flex-start;flex-wrap:wrap">${btn}</div></div>`};
+function vTasks(){const srt=(a,b)=>((a.status==='done')-(b.status==='done'))||((+a.dueAt||0)-(+b.dueAt||0));
+ if(!S.ap)return S.tasks.slice().sort(srt).map(tcard).join('')||'<div class="card mut">ما فيه مهام مسندة لك</div>';
+ const f=S.tf,L=S.tasks.filter(t=>(!S.te||t.empId===S.te)&&(f==='all'||(f==='open'&&t.status!=='done')||(f==='late'&&tkLate(t))||(f==='done'&&t.status==='done'))).sort(srt);
+ return`<button class="btn" style="width:100%;margin-bottom:12px" data-a="tknew">+ إسناد مهمة</button><div class="chips">${[['open','جارية'],['late','متأخرة'],['done','منجزة'],['all','الكل']].map(c=>`<button class="btn s ${f===c[0]?'':'l'}" data-a="tkf" data-i="${c[0]}">${c[1]}</button>`).join('')}</div><select id="tke" style="margin-bottom:10px"><option value="">كل الموظفين</option>${S.emps.map(e=>`<option value="${e.id}" ${S.te===e.id?'selected':''}>${esc(e.name)}</option>`).join('')}</select>`+(L.map(tcard).join('')||'<div class="card mut">لا توجد مهام</div>')}
+function tHome(){if(!S.tasks.length)return'';const op=S.tasks.filter(t=>t.status!=='done'),late=op.filter(tkLate);return`<h3>المهام المسندة</h3><div class="grid"><div class="stat" data-a="tkgo" data-i="late"><b style="color:var(--bad)">${late.length}</b><span>مهام متأخرة</span></div><div class="stat" data-a="tkgo" data-i="open"><b>${op.length}</b><span>مهام جارية</span></div></div>`}
+Object.assign(A,{
+ tkf:i=>{S.tf=i;render()},tkgo:i=>{S.tab='tasks';S.tf=i;render()},
+ tknew:()=>{const E=S.emps.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar'));
+  sheet(`<div class="row"><b style="font-size:18px">إسناد مهمة</b><button class="btn l s" data-a="close">إغلاق</button></div><label>عنوان المهمة</label><input id="tk_t"><label>التفاصيل (اختياري)</label><textarea id="tk_d" rows="3"></textarea><div class="row" style="margin-top:10px"><label style="margin:0">المسندة إليهم <span id="tk_c" class="mut">(0)</span></label><a href="#" data-a="tkall">تحديد الكل</a></div><div style="max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:4px 10px;margin-top:6px">${E.map(e=>`<label style="display:flex;gap:10px;align-items:center;font-size:15px;color:var(--tx);margin:0;padding:8px 0"><input type="checkbox" class="tkc" value="${e.id}"><span>${esc(e.name)}</span></label>`).join('')||'<p class="mut">لا يوجد موظفين</p>'}</div><label>الموعد (المؤقت)</label><select id="tk_u">${TKD.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('')}<option value="c">تاريخ ووقت محدد</option></select><input id="tk_w" type="datetime-local" style="display:none"><button class="btn" style="width:100%" data-a="tksave">إسناد المهمة</button>`)},
+ tkall:()=>{const c=[...document.querySelectorAll('.tkc')],all=c.every(x=>x.checked);c.forEach(x=>x.checked=!all);$('#tk_c').textContent='('+c.filter(x=>x.checked).length+')'},
+ tksave:async()=>{const title=$('#tk_t').value.trim(),ids=[...document.querySelectorAll('.tkc:checked')].map(x=>x.value);if(!title)return toast('اكتب عنوان المهمة');if(!ids.length)return toast('اختر موظفاً واحداً على الأقل');const u=$('#tk_u').value;let due;if(u==='c'){due=new Date($('#tk_w').value).getTime();if(!due||isNaN(due))return toast('حدد التاريخ والوقت');if(due<=Date.now())return toast('الموعد لازم يكون بالمستقبل')}else due=Date.now()+TKD.find(x=>x[0]===u)[2];
+  const b=db.batch(),now=Date.now(),d=$('#tk_d').value.trim();ids.forEach(id=>{const e=S.emps.find(x=>x.id===id);b.set(db.collection('tasks').doc(),{empId:id,empName:e.name,title,desc:d,dueAt:due,createdAt:now,by:S.me.name,byUid:auth.currentUser.uid,status:'new'})});
+  try{await b.commit();A.close();S.tf='open';toast(ids.length>1?'تم إسناد المهمة لـ '+ids.length+' موظفين':'تم إسناد المهمة')}catch(e){console.error(e);toast('تعذّر الإسناد، حدّث قواعد Firebase')}},
+ tkstart:i=>db.doc('tasks/'+i).update({status:'progress',startedAt:Date.now()}).then(()=>toast('تم')).catch(()=>toast('تعذّر الحفظ')),
+ tkdone:i=>ask('ملاحظتك (اختياري)',()=>{const n=$('#ak').value.trim(),d={status:'done',doneAt:Date.now()};if(n&&!S.ap)d.empNote=n;db.doc('tasks/'+i).update(d).then(()=>{A.close();toast('تم تسجيل الإنجاز')}).catch(()=>toast('تعذّر الحفظ'))}),
+ tkreopen:i=>db.doc('tasks/'+i).update({status:'progress',doneAt:0}).then(()=>toast('تمت إعادة الفتح')),
+ tkext:i=>{const p=i.split('|'),t=S.tasks.find(x=>x.id===p[0]);if(t)db.doc('tasks/'+p[0]).update({dueAt:Math.max(+t.dueAt||0,Date.now())+Number(p[1])}).then(()=>toast('تم تمديد الموعد'))},
+ tkdel:i=>{if(confirm('حذف هذه المهمة؟'))db.doc('tasks/'+i).delete().then(()=>toast('تم الحذف'))},
+ tkwa:i=>{const t=S.tasks.find(x=>x.id===i),e=t&&S.emps.find(x=>x.id===t.empId);if(!e||!e.phone)return toast('أضف رقم جوال الموظف في بطاقته');window.open('https://wa.me/'+waNum(e.phone)+'?text='+encodeURIComponent('السلام عليكم '+e.name+'\nمهمة جديدة: '+t.title+(t.desc?'\n'+t.desc:'')+'\nالموعد: '+dtFmt(t.dueAt)+'\nمؤسسة عبدالمحسن علي السهلي - حائل'),'_blank')}
+});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='tke'){S.te=t.value;render()}else if(t.id==='tk_u')$('#tk_w').style.display=t.value==='c'?'block':'none';else if(t.classList&&t.classList.contains('tkc'))$('#tk_c').textContent='('+document.querySelectorAll('.tkc:checked').length+')'});
 OneSignalDeferred.push(function(OS){try{S.pushOn=OS.User.PushSubscription.optedIn;OS.User.PushSubscription.addEventListener('change',e=>{S.pushOn=e.current.optedIn;if(S.me)render()})}catch(e){}});
 document.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a||!A[a.dataset.a])return;if(a.tagName==='A')e.preventDefault();if(a.dataset.a==='emp'&&e.target.closest('button'))return;A[a.dataset.a](a.dataset.i,a)});
 document.addEventListener('input',e=>{if(e.target.id==='sq'){S.q=e.target.value;render()}});
